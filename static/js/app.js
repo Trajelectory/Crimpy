@@ -32,6 +32,7 @@ import { inspecteur, calculs, controle, specs, options } from "./panneaux.js";
 import { fiche, telecharger, csv, svgAutonome, png } from "./fiche.js";
 import { ouvrirEditeur } from "./editeur-type.js";
 import { api } from "./api.js";
+import { tr, LOCALE } from "./langue.js";
 
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"),
@@ -58,7 +59,7 @@ function change() {
 }
 function planifier() {
   sale = true;
-  statut("Modifié…");
+  statut(tr("Modifié…"));
   clearTimeout(minuteur);
   minuteur = setTimeout(enregistrer, 600);
 }
@@ -72,7 +73,7 @@ async function enregistrer() {
   enCours = api.enregistrer(id, S).then(
     ({ rev }) => {
       S.rev = E.S.rev = rev; // E.S peut avoir été remplacé entre-temps par une annulation
-      if (!sale) statut("Enregistré");
+      if (!sale) statut(tr("Enregistré"));
       return true;
     },
     (e) => {
@@ -88,8 +89,8 @@ async function enregistrer() {
 }
 function conflit() {
   if (dlg.open) return;
-  zone.innerHTML = `<h2>Câble modifié ailleurs</h2><p>« ${esc(E.S.nom)} » a été changé dans une autre fenêtre ou par une synchronisation.</p>
-    <div class="row"><button data-conflit="copie">Garder ma version en copie</button><button class="pri" data-conflit="recharger">Charger l'autre version</button></div>`;
+  zone.innerHTML = `<h2>${tr("Câble modifié ailleurs")}</h2><p>${tr("« {0} » a été changé dans une autre fenêtre ou par une synchronisation.", esc(E.S.nom))}</p>
+    <div class="row"><button data-conflit="copie">${tr("Garder ma version en copie")}</button><button class="pri" data-conflit="recharger">${tr("Charger l'autre version")}</button></div>`;
   dlg.showModal();
 }
 addEventListener("beforeunload", () => {
@@ -106,11 +107,14 @@ function info(texte) {
 }
 function aide() {
   const t = E.arme
-    ? `${conn(E.arme.id) && estEpissure(conn(E.arme.id)) ? E.arme.id : `${E.arme.id}, broche ${E.arme.i + 1}`} : choisis l'arrivée. Échap pour annuler.`
+    ? tr(
+        "{0} : choisis l'arrivée. Échap pour annuler.",
+        conn(E.arme.id) && estEpissure(conn(E.arme.id)) ? E.arme.id : tr("{0}, broche {1}", E.arme.id, E.arme.i + 1),
+      )
     : !E.S.connecteurs.length
-      ? "Choisis un premier connecteur dans la bibliothèque."
+      ? tr("Choisis un premier connecteur dans la bibliothèque.")
       : !E.S.fils.length
-        ? "Tire un fil d'une broche à une autre."
+        ? tr("Tire un fil d'une broche à une autre.")
         : "";
   $("tip").textContent = t;
   $("tip").hidden = !t;
@@ -179,15 +183,15 @@ async function ouvrir(id, donnees) {
     Object.assign(E, { S: cable, id, sel: null, arme: null, tmp: null });
     sale = false;
     debutHistorique();
-    document.title = `${cable.nom || "Sans nom"} – Crimpy`;
+    document.title = `${cable.nom || tr("Sans nom")} – Crimpy`;
     history.replaceState(null, "", `#${id}`);
-    statut("Enregistré");
+    statut(tr("Enregistré"));
     page("plan");
     tout();
     ajuster();
   } catch (e) {
     await accueil();
-    message("Impossible d'ouvrir ce câble", e.message);
+    message(tr("Impossible d'ouvrir ce câble"), e.message);
   }
 }
 const vignette = (cable) => {
@@ -208,7 +212,7 @@ async function accueil() {
   try {
     const d = await api.cables();
     const carte = (c, attr, bas, plus = "") =>
-      `<li class="proj"><button ${attr}><span class="vig">${vignette(c)}</span><b>${esc(c.nom || "Sans nom")}</b><span class="mut">${bas}</span></button>${plus}</li>`;
+      `<li class="proj"><button ${attr}><span class="vig">${vignette(c)}</span><b>${esc(c.nom || tr("Sans nom"))}</b><span class="mut">${bas}</span></button>${plus}</li>`;
     const compte = (c) => `${pluriel(c.connecteurs.length, "connecteur")}, ${pluriel(c.fils.length, "fil")}`;
     E.exemples = d.exemples;
     E.liste = d.cables;
@@ -216,15 +220,15 @@ async function accueil() {
       d.cables
         .map((x) =>
           x.erreur
-            ? `<li class="proj"><div class="casse"><b>${esc(x.id)}.json</b><span class="e">Fichier illisible : ${esc(x.erreur)}</span></div></li>`
+            ? `<li class="proj"><div class="casse"><b>${esc(x.id)}.json</b><span class="e">${tr("Fichier illisible : {0}", esc(x.erreur))}</span></div></li>`
             : carte(
                 x.cable,
                 `data-ouvrir="${x.id}"`,
-                `${compte(x.cable)}<br>${new Date(x.modifie).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`,
-                `<span class="outils"><button data-copier="${x.id}">Dupliquer</button><button data-suppr="${x.id}">Supprimer</button></span>`,
+                `${compte(x.cable)}<br>${new Date(x.modifie).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" })}`,
+                `<span class="outils"><button data-copier="${x.id}">${tr("Dupliquer")}</button><button data-suppr="${x.id}">${tr("Supprimer")}</button></span>`,
               ),
         )
-        .join("") || '<li class="vide">Aucun câble pour le moment. Crée le premier, ou pars d\'un exemple.</li>';
+        .join("") || `<li class="vide">${tr("Aucun câble pour le moment. Crée le premier, ou pars d'un exemple.")}</li>`;
     $("exemples").innerHTML = d.exemples.map((c, i) => carte(c, `data-exemple="${i}"`, compte(c))).join("");
   } catch (e) {
     $("liste").innerHTML = `<li class="vide e">${esc(e.message)}</li>`;
@@ -236,11 +240,11 @@ async function creer(cable) {
     await ouvrir(r.id, r.cable);
     return r;
   } catch (e) {
-    message("Création impossible", e.message);
+    message(tr("Création impossible"), e.message);
   }
 }
 function message(titre, texte, liste = []) {
-  zone.innerHTML = `<h2>${esc(titre)}</h2><p>${esc(texte)}</p>${liste.length ? `<ul>${liste.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<div class="row"><button class="pri" data-x>Fermer</button></div>`;
+  zone.innerHTML = `<h2>${esc(titre)}</h2><p>${esc(texte)}</p>${liste.length ? `<ul>${liste.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<div class="row"><button class="pri" data-x>${tr("Fermer")}</button></div>`;
   if (!dlg.open) dlg.showModal();
 }
 $("accueil").addEventListener("click", async (e) => {
@@ -253,7 +257,7 @@ $("accueil").addEventListener("click", async (e) => {
     creer({
       format: 1,
       rev: 0,
-      nom: "Nouveau câble",
+      nom: tr("Nouveau câble"),
       notes: "",
       marge: 5,
       awg: 24,
@@ -266,14 +270,14 @@ $("accueil").addEventListener("click", async (e) => {
   else if (d.copier) {
     const c = E.liste.find((x) => x.id === d.copier).cable;
     try {
-      await api.creer({ ...c, nom: `${c.nom} (copie)` });
+      await api.creer({ ...c, nom: tr("{0} (copie)", c.nom) });
       accueil();
     } catch (x) {
-      message("Copie impossible", x.message);
+      message(tr("Copie impossible"), x.message);
     }
   } else if (d.suppr) {
     const c = E.liste.find((x) => x.id === d.suppr).cable;
-    zone.innerHTML = `<h2>Supprimer « ${esc(c.nom)} » ?</h2><p>Le fichier part dans le dossier cables/corbeille, tu pourras le récupérer.</p><div class="row"><button data-x>Annuler</button><button class="pri" data-confirmer="${d.suppr}">Supprimer</button></div>`;
+    zone.innerHTML = `<h2>${tr("Supprimer « {0} » ?", esc(c.nom))}</h2><p>${tr("Le fichier part dans le dossier cables/corbeille, tu pourras le récupérer.")}</p><div class="row"><button data-x>${tr("Garder")}</button><button class="pri" data-confirmer="${d.suppr}">${tr("Supprimer")}</button></div>`;
     dlg.showModal();
   }
 });
@@ -289,16 +293,16 @@ $("fichier").onchange = async (e) => {
       try {
         c = JSON.parse(texte);
       } catch {
-        throw new Error("Ce fichier JSON est illisible.");
+        throw new Error(tr("Ce fichier JSON est illisible."));
       }
       await creer(c);
     } else {
       const r = await api.importer(texte, nom);
       await ouvrir(r.id, r.cable);
-      if (r.remarques.length) message("Import terminé", "Quelques points à contrôler :", r.remarques);
+      if (r.remarques.length) message(tr("Import terminé"), tr("Quelques points à contrôler :"), r.remarques);
     }
   } catch (x) {
-    message("Import impossible", x.message);
+    message(tr("Import impossible"), x.message);
   }
 };
 
@@ -311,13 +315,13 @@ function chargerTypes(l) {
   E.types = new Map(l.map((t) => [t.id, t]));
   const f = $("famille").value,
     familles = [...new Set(l.map((t) => t.famille))];
-  $("famille").innerHTML = options([["", "Toutes les familles"], ...familles.map((x) => [x, x])], f);
+  $("famille").innerHTML = options([["", tr("Toutes les familles")], ...familles.map((x) => [x, x])], f);
   bibliotheque();
 }
 const carteType = (t) => {
   const fav = favoris.has(t.id);
-  return `<div class="card"><button class="choix" data-type="${t.id}">${iso(t, Math.min(t.defaut, t.min === t.max ? 99 : 6))}<b>${esc(t.nom)}</b><span>${t.pas && t.style !== "jack" ? `pas ${fr(t.pas, 2)} mm` : t.max > 1 && t.min === t.max ? `${t.max} contacts` : ""}</span>${t.genres ? "<span>mâle ou femelle</span>" : ""}</button>
-    <button class="fav" data-fav="${t.id}" aria-pressed="${fav}" aria-label="${fav ? "Retirer" : "Ajouter"} ${esc(t.nom)} ${fav ? "des" : "aux"} favoris" title="Favori">${fav ? "★" : "☆"}</button></div>`;
+  return `<div class="card"><button class="choix" data-type="${t.id}">${iso(t, Math.min(t.defaut, t.min === t.max ? 99 : 6))}<b>${esc(t.nom)}</b><span>${t.pas && t.style !== "jack" ? tr("pas {0} mm", fr(t.pas, 2)) : t.max > 1 && t.min === t.max ? pluriel(t.max, "contact") : ""}</span>${t.genres ? `<span>${tr("mâle ou femelle")}</span>` : ""}</button>
+    <button class="fav" data-fav="${t.id}" aria-pressed="${fav}" aria-label="${tr(fav ? "Retirer {0} des favoris" : "Ajouter {0} aux favoris", esc(t.nom))}" title="${tr("Favori")}">${fav ? "★" : "☆"}</button></div>`;
 };
 function bibliotheque() {
   const mots = sansAccent($("q").value.trim()).split(/\s+/),
@@ -325,10 +329,10 @@ function bibliotheque() {
     g = new Map();
   const l = [...E.types.values()].filter(
     (t) =>
-      (!fam || t.famille === fam) && mots.every((m) => sansAccent([t.nom, t.famille, t.mots, t.usage, t.genres ? "male femelle" : ""].join(" ")).includes(m)),
+      (!fam || t.famille === fam) && mots.every((m) => sansAccent([t.nom, t.famille, t.mots, t.usage, t.genres ? "male femelle female" : ""].join(" ")).includes(m)),
   );
   const fav = l.filter((t) => favoris.has(t.id));
-  if (fav.length) g.set("Favoris", fav);
+  if (fav.length) g.set(tr("Favoris"), fav);
   for (const t of l) {
     if (favoris.has(t.id)) continue;
     if (!g.has(t.famille)) g.set(t.famille, []);
@@ -336,15 +340,15 @@ function bibliotheque() {
   }
   $("cards").innerHTML =
     [...g].map(([f, x]) => `<h3>${esc(f)}</h3><div class="grid">${x.map(carteType).join("")}</div>`).join("") ||
-    '<p class="mut">Aucun connecteur trouvé. Tu peux le créer avec « Créer un type ».</p>';
+    `<p class="mut">${tr("Aucun connecteur trouvé. Tu peux le créer avec « Créer un type ».")}</p>`;
 }
 $("famille").onchange = bibliotheque;
 function detail() {
   const t = E.types.get(choix);
   zone.innerHTML = `<div class="big">${iso(t, nb, genre)}</div><div><h2>${esc(t.nom)}</h2><p>${esc(t.usage)}</p></div><p class="mut grand">${esc(t.aspect)}</p>${t.avert ? `<p class="avert">${esc(t.avert)}</p>` : ""}${t.style === "epi" ? "" : specs(t, genre)}
-    ${t.min < t.max ? `<div class="step"><button data-nb="-1" aria-label="Moins de broches">−</button><output>${pluriel(nb, "broche")}</output><button data-nb="1" aria-label="Plus de broches">+</button></div>` : ""}
-    ${t.genres ? `<div class="seg" role="group" aria-label="Genre">${Object.entries(GENRES).map(([k, v]) => `<button data-genre="${k}" aria-pressed="${k === genre}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div>` : ""}
-    <div class="row">${t.style === "epi" ? "" : "<button data-editer>Modifier</button>"}<button data-x>Fermer</button><button class="pri" data-placer>Placer sur le plan</button></div>`;
+    ${t.min < t.max ? `<div class="step"><button data-nb="-1" aria-label="${tr("Moins de broches")}">−</button><output>${pluriel(nb, "broche")}</output><button data-nb="1" aria-label="${tr("Plus de broches")}">+</button></div>` : ""}
+    ${t.genres ? `<div class="seg" role="group" aria-label="${tr("Genre")}">${Object.entries(GENRES).map(([k, v]) => `<button data-genre="${k}" aria-pressed="${k === genre}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div>` : ""}
+    <div class="row">${t.style === "epi" ? "" : `<button data-editer>${tr("Modifier")}</button>`}<button data-x>${tr("Fermer")}</button><button class="pri" data-placer>${tr("Placer sur le plan")}</button></div>`;
 }
 const majTypes = (l) => {
   chargerTypes(l);
@@ -401,14 +405,14 @@ dlg.addEventListener("click", async (e) => {
       await api.supprimer(d.confirmer);
       accueil();
     } catch (x) {
-      message("Suppression impossible", x.message);
+      message(tr("Suppression impossible"), x.message);
     }
   } else if (d.conflit) {
     const S = E.S,
       id = E.id;
     sale = false;
     dlg.close();
-    if (d.conflit === "copie") creer({ ...S, nom: `${S.nom} (ma version)` });
+    if (d.conflit === "copie") creer({ ...S, nom: tr("{0} (ma version)", S.nom) });
     else ouvrir(id);
   }
 });
@@ -493,7 +497,7 @@ function sectionAuto(a, b) {
   return ok.length ? ok.reduce((m, g) => (Math.abs(g - E.S.awg) < Math.abs(m - E.S.awg) ? g : m)) : E.S.awg;
 }
 function relier(a, i, b, j) {
-  if (a === b) return "Un fil ne peut pas revenir sur le même connecteur. Passe par une épissure.";
+  if (a === b) return tr("Un fil ne peut pas revenir sur le même connecteur. Passe par une épissure.");
   if (
     E.S.fils.some(
       (f) =>
@@ -501,7 +505,7 @@ function relier(a, i, b, j) {
         (f.de === b && f.deB === j && f.vers === a && f.versB === i),
     )
   )
-    return "Ces deux points sont déjà reliés.";
+    return tr("Ces deux points sont déjà reliés.");
   const f = {
     id: nouvelIdFil(),
     de: a,
@@ -523,7 +527,7 @@ function relier(a, i, b, j) {
 function auto(parNom) {
   const a = conn($("autoA").value),
     b = conn($("autoB").value);
-  if (a === b) return info("Choisis deux connecteurs différents.");
+  if (a === b) return info(tr("Choisis deux connecteurs différents."));
   const libre = (c, i) => !E.S.fils.some((f) => (f.de === c.id && f.deB === i) || (f.vers === c.id && f.versB === i));
   const net = (s) =>
       s
@@ -548,10 +552,10 @@ function auto(parNom) {
   tout();
   info(
     n
-      ? `${pluriel(n, "fil")} ajouté${n > 1 ? "s" : ""}.`
+      ? tr(n > 1 ? "{0} ajoutés." : "{0} ajouté.", pluriel(n, "fil"))
       : parNom
-        ? "Aucune broche libre avec le même nom des deux côtés."
-        : "Aucune broche libre à relier.",
+        ? tr("Aucune broche libre avec le même nom des deux côtés.")
+        : tr("Aucune broche libre à relier."),
   );
 }
 const nettoyerLiaisons = () => {
@@ -596,13 +600,13 @@ function broches(c, sens) {
   change();
   tout();
   if (!E.vueLibre) ajuster();
-  if (k) info(`${pluriel(k, "fil")} retiré${k > 1 ? "s" : ""} avec la broche. « Annuler » pour revenir.`);
+  if (k) info(tr(k > 1 ? "{0} retirés avec la broche. « Annuler » pour revenir." : "{0} retiré avec la broche. « Annuler » pour revenir.", pluriel(k, "fil")));
 }
 function renommer(c, nouveau) {
   nouveau = nouveau.trim();
   if (nouveau === c.id) return;
   if (!/^[A-Za-z0-9_-]{1,20}$/.test(nouveau) || conn(nouveau)) {
-    info(conn(nouveau) ? `${nouveau} est déjà pris.` : "Repère : lettres, chiffres, tiret, sans espace.");
+    info(conn(nouveau) ? tr("{0} est déjà pris.", nouveau) : tr("Repère : lettres, chiffres, tiret, sans espace."));
     return tout();
   }
   const ancien = c.id,
@@ -672,7 +676,7 @@ $("side").addEventListener("click", (e) => {
     type: () =>
       E.types.has(c.type)
         ? ouvrirEditeur(dlg, zone, E.types.get(c.type), majTypes)
-        : info("Ce type n'est plus dans la bibliothèque."),
+        : info(tr("Ce type n'est plus dans la bibliothèque.")),
     dupliquer: () => {
       const q = {
         ...copie(c),
@@ -761,7 +765,7 @@ $("name").oninput = (e) => {
   E.S.nom = e.target.value;
 };
 $("name").onchange = () => {
-  document.title = `${E.S.nom || "Sans nom"} – Crimpy`;
+  document.title = `${E.S.nom || tr("Sans nom")} – Crimpy`;
   change();
 };
 const histoire = (arriere) => {
@@ -794,7 +798,7 @@ $("exporter").onchange = async (e) => {
     else if (v === "json") telecharger(JSON.stringify(E.S, null, 1), `${nom}.json`, "application/json");
     else if (v === "yml" && (await enregistrer())) telecharger(await api.wireviz(E.id), `${nom}.yml`, "text/yaml;charset=utf-8");
   } catch (x) {
-    message("Export impossible", x.message);
+    message(tr("Export impossible"), x.message);
   }
 };
 
@@ -986,10 +990,20 @@ $("quitter")?.addEventListener("click", async () => {
   try {
     await api.quitter();
   } catch (e) {
-    return message("Arrêt impossible", e.message);
+    return message(tr("Arrêt impossible"), e.message);
   }
-  document.body.innerHTML = '<p class="fin">Crimpy est arrêté. Tu peux fermer cet onglet.</p>';
+  document.body.innerHTML = `<p class="fin">${tr("Crimpy est arrêté. Tu peux fermer cet onglet.")}</p>`;
 });
+
+// ---------- langue ----------
+$("langue").onchange = async (e) => {
+  try {
+    await api.langue(e.target.value);
+    location.reload();
+  } catch (x) {
+    message(tr("Changement de langue impossible"), x.message);
+  }
+};
 
 // ---------- démarrage ----------
 try {
@@ -998,5 +1012,5 @@ try {
   const id = decodeURIComponent(location.hash.slice(1));
   await (id ? ouvrir(id) : accueil());
 } catch (e) {
-  message("Démarrage impossible", e.message);
+  message(tr("Démarrage impossible"), e.message);
 }

@@ -17,14 +17,15 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, Response, abort, jsonify, render_template, request
+from flask import Flask, Response, abort, g as contexte, jsonify, render_template, request
 
 import wireviz_io
+from langue import LANGUES, dico, tr, traduire_cable, traduire_type
 
 # Sous Windows, le registre associe parfois .js à text/plain : le navigateur refuse alors les modules.
 mimetypes.add_type("text/javascript", ".js")
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 BASE = Path(__file__).resolve().parent
 EXE = getattr(sys, "frozen", False)  # vrai dans Crimpy.exe : BASE est alors un dossier temporaire
 COULEURS = {"BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ", "SH"}  # SH : tresse de blindage
@@ -66,7 +67,7 @@ def slug(texte):
 # ---------- validation ----------
 def nombre(v, mini, maxi, quoi):
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not mini <= v <= maxi:
-        raise Invalide(f"{quoi} : valeur attendue entre {mini} et {maxi}")
+        raise Invalide(tr("{0} : valeur attendue entre {1} et {2}", quoi, mini, maxi))
     return v
 
 
@@ -81,20 +82,20 @@ def texte(v, maxi=200):
 def valider_cable(d):
     """Renvoie une copie propre du câble, ou lève Invalide."""
     if not isinstance(d, dict):
-        raise Invalide("Câble illisible")
+        raise Invalide(tr("Câble illisible"))
     try:
         connecteurs, broches = [], {}
         for c in d["connecteurs"]:
             repere = str(c["id"])
             if not RE_REPERE.fullmatch(repere) or repere in broches:
-                raise Invalide(f"Repère de connecteur invalide ou en double : {repere}")
-            n = entier(c["n"], 1, 100, f"{repere}, nombre de broches")
+                raise Invalide(tr("Repère de connecteur invalide ou en double : {0}", repere))
+            n = entier(c["n"], 1, 100, tr("{0}, nombre de broches", repere))
             coque = bool(c.get("coque"))
             broches[repere] = n + coque  # la coque compte comme un contact de plus, après les autres
             noms = [texte(x, 20) for x in c.get("noms", [])][:n]
             connecteurs.append({
                 "id": repere, "type": texte(c["type"], 40), "n": n,
-                "x": nombre(c["x"], -1e5, 1e5, "Position"), "y": nombre(c["y"], -1e5, 1e5, "Position"),
+                "x": nombre(c["x"], -1e5, 1e5, tr("Position")), "y": nombre(c["y"], -1e5, 1e5, tr("Position")),
                 "flip": bool(c.get("flip")), "genre": c.get("genre") if c.get("genre") in ("M", "F") else "",
                 "coque": coque, "compact": bool(c.get("compact")), "noms": noms + [""] * (n - len(noms)),
             })
@@ -102,20 +103,20 @@ def valider_cable(d):
         for f in d["fils"]:
             fid = str(f["id"])
             if not RE_REPERE.fullmatch(fid) or fid in vus:
-                raise Invalide(f"Identifiant de fil invalide ou en double : {fid}")
+                raise Invalide(tr("Identifiant de fil invalide ou en double : {0}", fid))
             vus.add(fid)
             for bout, broche in (("de", "deB"), ("vers", "versB")):
                 if f[bout] not in broches or not 0 <= f[broche] < broches[f[bout]]:
-                    raise Invalide(f"Le fil {fid} pointe sur une broche qui n'existe pas")
+                    raise Invalide(tr("Le fil {0} pointe sur une broche qui n'existe pas", fid))
             filet = f.get("filet", "")
             if f["couleur"] not in COULEURS or (filet and filet not in COULEURS - {"SH"}):
-                raise Invalide(f"Couleur inconnue sur le fil {fid}")
+                raise Invalide(tr("Couleur inconnue sur le fil {0}", fid))
             if f["awg"] not in AWG:
-                raise Invalide(f"Section inconnue sur le fil {fid}")
+                raise Invalide(tr("Section inconnue sur le fil {0}", fid))
             fils.append({
                 "id": fid, "de": f["de"], "deB": int(f["deB"]), "vers": f["vers"], "versB": int(f["versB"]),
                 "couleur": f["couleur"], "filet": filet, "awg": f["awg"],
-                "courant": nombre(f.get("courant", 0), 0, 1000, "Courant"),
+                "courant": nombre(f.get("courant", 0), 0, 1000, tr("Courant")),
                 "paire": texte(f.get("paire", ""), 1),
                 "coupe": f.get("coupe") if f["couleur"] == "SH" and f.get("coupe") in ("de", "vers") else "",
             })
@@ -123,51 +124,51 @@ def valider_cable(d):
         for cle, g in d.get("liaisons", {}).items():
             bouts = cle.split("|")
             if len(bouts) == 2 and all(b in broches for b in bouts):
-                liaisons[cle] = {"longueur": nombre(g["longueur"], 0.1, 1e5, "Longueur"),
+                liaisons[cle] = {"longueur": nombre(g["longueur"], 0.1, 1e5, tr("Longueur")),
                                  "gaine": g["gaine"] if g.get("gaine") in GAINES else "none"}
         gaines, prises, ids = [], set(), set()
         for g in d.get("gaines", []):
             gid = str(g["id"])
             if not RE_REPERE.fullmatch(gid) or gid in ids or g["gaine"] not in GAINES - {"none"}:
-                raise Invalide("Gaine commune invalide")
+                raise Invalide(tr("Gaine commune invalide"))
             membres = [c for c in dict.fromkeys(map(str, g["liaisons"]))
                        if c not in prises and len(c.split("|")) == 2 and all(b in broches for b in c.split("|"))]
             ids.add(gid)
             prises.update(membres)
             if membres:
                 gaines.append({"id": gid, "gaine": g["gaine"], "liaisons": membres,
-                               "longueur": nombre(g["longueur"], 0.1, 1e5, "Longueur de gaine")})
+                               "longueur": nombre(g["longueur"], 0.1, 1e5, tr("Longueur de gaine"))})
         return {
-            "format": 1, "rev": entier(d.get("rev", 0), 0, 1e12, "Révision"),
+            "format": 1, "rev": entier(d.get("rev", 0), 0, 1e12, tr("Révision")),
             "nom": texte(d.get("nom"), 120), "notes": texte(d.get("notes"), 5000),
-            "marge": nombre(d.get("marge", 5), 0, 1000, "Marge"),
+            "marge": nombre(d.get("marge", 5), 0, 1000, tr("Marge")),
             "awg": d["awg"] if d.get("awg") in AWG else 24,
             "connecteurs": connecteurs, "fils": fils, "liaisons": liaisons, "gaines": gaines,
         }
     except (KeyError, TypeError, AttributeError) as e:
-        raise Invalide(f"Câble incomplet ou mal formé ({e})") from e
+        raise Invalide(tr("Câble incomplet ou mal formé ({0})", e)) from e
 
 
 def valider_type(t):
     try:
         if not RE_FICHIER.fullmatch(t["id"]):
-            raise Invalide("Identifiant invalide")
+            raise Invalide(tr("Identifiant invalide"))
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", t["couleur"]):
-            raise Invalide("Couleur attendue sous la forme #aabbcc")
+            raise Invalide(tr("Couleur attendue sous la forme #aabbcc"))
         if t["style"] not in STYLES:
-            raise Invalide("Style de dessin inconnu")
+            raise Invalide(tr("Style de dessin inconnu"))
         dispo = texte(t.get("dispo"), 20)
         if t["style"] in DISPOS and dispo not in DISPOS[t["style"]]:
-            raise Invalide("Forme inconnue")
+            raise Invalide(tr("Forme inconnue"))
         fils = [str(x) for x in t.get("fils", [])][:100]
         if any(x and not RE_FIL.fullmatch(x) or any(y not in COULEURS for y in x.split("/")[:2] if y) for x in fils):
-            raise Invalide("Couleurs de fils par défaut invalides")
+            raise Invalide(tr("Couleurs de fils par défaut invalides"))
         nom = texte(t["nom"], 60).strip()
         if not nom:
-            raise Invalide("Il faut un nom")
+            raise Invalide(tr("Il faut un nom"))
 
         def plage(v):
-            a, b = entier(v[0], 0, 40, "AWG"), entier(v[1], 0, 40, "AWG")
+            a, b = entier(v[0], 0, 40, tr("AWG")), entier(v[1], 0, 40, tr("AWG"))
             return [min(a, b), max(a, b)]
 
         def option(v, maxi, quoi):
@@ -175,15 +176,15 @@ def valider_type(t):
 
         lien = texte(t.get("datasheet"), 500).strip()
         if lien and not re.match(r"https?://", lien):
-            raise Invalide("Le lien de datasheet doit commencer par http")
-        mini = entier(t["min"], 1, 100, "Broches min")
-        maxi = entier(t["max"], mini, 100, "Broches max")
+            raise Invalide(tr("Le lien de datasheet doit commencer par http"))
+        mini = entier(t["min"], 1, 100, tr("Broches min"))
+        maxi = entier(t["max"], mini, 100, tr("Broches max"))
         return {
-            "id": t["id"], "nom": nom, "famille": texte(t.get("famille"), 40).strip() or "Perso",
-            "style": t["style"], "couleur": t["couleur"], "pas": nombre(t.get("pas") or 0, 0, 100, "Pas"),
-            "courant": option(t.get("courant"), 1000, "Courant"), "tension": option(t.get("tension"), 1e5, "Tension"),
+            "id": t["id"], "nom": nom, "famille": texte(t.get("famille"), 40).strip() or tr("Perso"),
+            "style": t["style"], "couleur": t["couleur"], "pas": nombre(t.get("pas") or 0, 0, 100, tr("Pas")),
+            "courant": option(t.get("courant"), 1000, tr("Courant")), "tension": option(t.get("tension"), 1e5, tr("Tension")),
             "awg": plage(t["awg"]), "rangees": 2 if t.get("rangees") == 2 else 1, "zigzag": bool(t.get("zigzag")),
-            "min": mini, "max": maxi, "defaut": entier(t["defaut"], mini, maxi, "Broches par défaut"),
+            "min": mini, "max": maxi, "defaut": entier(t["defaut"], mini, maxi, tr("Broches par défaut")),
             "verrou": bool(t.get("verrou")), "nervures": bool(t.get("nervures")),
             "noms": [texte(x, 20) for x in t.get("noms", [])][:100],
             "usage": texte(t.get("usage"), 500), "aspect": texte(t.get("aspect"), 500), "mots": texte(t.get("mots"), 200),
@@ -197,7 +198,7 @@ def valider_type(t):
             "brochage": bool(t.get("brochage")),
         }
     except (KeyError, TypeError, IndexError, AttributeError) as e:
-        raise Invalide(f"Connecteur incomplet ({e})") from e
+        raise Invalide(tr("Connecteur incomplet ({0})", e)) from e
 
 
 # ---------- application ----------
@@ -223,6 +224,7 @@ def creer_app(dossier=None, quitter=None):
     cables = racine / "cables"
     perso = racine / "data" / "mes_connecteurs.json"
     favoris = racine / "data" / "favoris.json"
+    reglages = racine / "data" / "reglages.json"
     hotes = {"127.0.0.1", "localhost"} | set(filter(None, os.environ.get("CRIMPY_HOTES", "").split(",")))
     cables.mkdir(parents=True, exist_ok=True)
 
@@ -232,13 +234,31 @@ def creer_app(dossier=None, quitter=None):
         if request.host.rsplit(":", 1)[0] not in hotes:
             abort(403)
 
+    @app.before_request
+    def choisir_langue():
+        # Le choix de l'utilisateur, sinon la langue de son navigateur, sinon l'anglais.
+        try:
+            choix = lire(reglages).get("langue")
+        except (OSError, ValueError, AttributeError):
+            choix = None
+        contexte.langue = choix if choix in LANGUES else request.accept_languages.best_match(LANGUES, "en")
+
+    @app.put("/api/langue")
+    def langue_ecrire():
+        choix = (request.get_json() or {}).get("langue")
+        if choix not in LANGUES:
+            raise Invalide(tr("Langue inconnue"))
+        with VERROU:
+            ecrire(reglages, {"langue": choix})
+        return jsonify(ok=True)
+
     @app.errorhandler(Invalide)
     def invalide(e):
         return jsonify(erreur=str(e)), 400
 
     @app.errorhandler(404)
     def introuvable(_):
-        return jsonify(erreur="Introuvable"), 404
+        return jsonify(erreur=tr("Introuvable")), 404
 
     def fichier(cid):
         if not RE_FICHIER.fullmatch(cid):
@@ -246,7 +266,7 @@ def creer_app(dossier=None, quitter=None):
         return cables / f"{cid}.json"
 
     def catalogue():
-        types = {t["id"]: {**t, "perso": False} for t in lire(BASE / "data" / "connecteurs.json")}
+        types = {t["id"]: {**traduire_type(t), "perso": False} for t in lire(BASE / "data" / "connecteurs.json")}
         for t in lire(perso) if perso.exists() else []:
             types[t["id"]] = {**valider_type(t), "perso": True, "origine": t["id"] in types}
         return list(types.values())
@@ -264,7 +284,8 @@ def creer_app(dossier=None, quitter=None):
 
     @app.get("/")
     def accueil():
-        return render_template("index.html", quitter=quitter is not None, version=VERSION, dossier=cables)
+        return render_template("index.html", quitter=quitter is not None, version=VERSION, dossier=cables,
+                               langue=contexte.langue, langues=LANGUES, dico=dico(), tr=tr)
 
     @app.get("/favicon.ico")
     def favicon():
@@ -308,7 +329,7 @@ def creer_app(dossier=None, quitter=None):
     def favoris_ecrire():
         recus = request.get_json()
         if not isinstance(recus, list) or not all(isinstance(x, str) and RE_FICHIER.fullmatch(x) for x in recus):
-            raise Invalide("Favoris mal formés")
+            raise Invalide(tr("Favoris mal formés"))
         with VERROU:
             ecrire(favoris, sorted(set(recus))[:500])
         return jsonify(ok=True)
@@ -324,7 +345,7 @@ def creer_app(dossier=None, quitter=None):
                 out.append({"id": f.stem, "modifie": quand, "cable": valider_cable(lire(f))})
             except (ValueError, OSError) as e:
                 out.append({"id": f.stem, "erreur": str(e)})
-        exemples = [valider_cable(lire(f)) for f in sorted((BASE / "exemples").glob("*.json"))]
+        exemples = [traduire_cable(valider_cable(lire(f))) for f in sorted((BASE / "exemples").glob("*.json"))]
         return jsonify(cables=out, exemples=exemples)
 
     @app.post("/api/cables")
@@ -345,7 +366,7 @@ def creer_app(dossier=None, quitter=None):
             if not f.exists():
                 abort(404)
             if lire(f).get("rev", 0) != propre["rev"]:
-                return jsonify(erreur="Ce câble a été modifié dans une autre fenêtre."), 409
+                return jsonify(erreur=tr("Ce câble a été modifié dans une autre fenêtre.")), 409
             propre["rev"] += 1
             ecrire(f, propre)
         return jsonify(rev=propre["rev"])

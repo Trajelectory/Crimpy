@@ -1,18 +1,19 @@
 // État partagé, constantes et petits calculs. Aucun accès à la page ici.
+import { tr, LANGUE, LOCALE } from "./langue.js";
 export const COULEURS = {
-  BK: ["noir", "#25272a"],
-  BN: ["marron", "#7a4a24"],
-  RD: ["rouge", "#d5322d"],
-  OG: ["orange", "#ee7a1c"],
-  YE: ["jaune", "#efc92b"],
-  GN: ["vert", "#2f9a4c"],
-  BU: ["bleu", "#2a6fd6"],
-  VT: ["violet", "#7d49b8"],
-  GY: ["gris", "#8c9399"],
-  WH: ["blanc", "#f6f6f4"],
-  PK: ["rose", "#ee92b4"],
-  TQ: ["turquoise", "#27b3ad"],
-  SH: ["tresse de blindage", "#b4bac0"],
+  BK: [tr("noir"), "#25272a"],
+  BN: [tr("marron"), "#7a4a24"],
+  RD: [tr("rouge"), "#d5322d"],
+  OG: [tr("orange"), "#ee7a1c"],
+  YE: [tr("jaune"), "#efc92b"],
+  GN: [tr("vert"), "#2f9a4c"],
+  BU: [tr("bleu"), "#2a6fd6"],
+  VT: [tr("violet"), "#7d49b8"],
+  GY: [tr("gris"), "#8c9399"],
+  WH: [tr("blanc"), "#f6f6f4"],
+  PK: [tr("rose"), "#ee92b4"],
+  TQ: [tr("turquoise"), "#27b3ad"],
+  SH: [tr("tresse de blindage"), "#b4bac0"],
 };
 // AWG : [section mm², résistance du cuivre en ohm/km à 20 °C]
 export const AWG = {
@@ -29,7 +30,7 @@ export const AWG = {
   30: [0.051, 339],
   32: [0.032, 538],
 };
-export const GAINES = { none: "Aucune", tress: "Gaine tressée", thermo: "Gaine thermo", nappe: "Nappe" };
+export const GAINES = { none: tr("Aucune"), tress: tr("Gaine tressée"), thermo: tr("Gaine thermo"), nappe: tr("Nappe") };
 
 // Couleurs proposées pour un fil. SH n'est pas une couleur : c'est la tresse de blindage.
 export const TEINTES = Object.entries(COULEURS).filter(([k]) => k !== "SH");
@@ -48,12 +49,14 @@ export const E = {
 };
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const fr = (v, d = 1) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
+// Nombre à la mode de la langue choisie. groupes : sépare les milliers.
+export const fr = (v, d = 1, groupes = true) =>
+  Number(v).toLocaleString(LOCALE, { maximumFractionDigits: d, useGrouping: groupes });
 export const copie = (o) => JSON.parse(JSON.stringify(o));
 
 const INCONNU = {
-  nom: "Type inconnu",
-  famille: "Divers",
+  nom: tr("Type inconnu"),
+  famille: tr("Divers"),
   style: "jst",
   couleur: "#d9dde0",
   pas: 0,
@@ -66,7 +69,7 @@ const INCONNU = {
   max: 100,
   defaut: 4,
   noms: [],
-  usage: "Ce type n'est plus dans la bibliothèque.",
+  usage: tr("Ce type n'est plus dans la bibliothèque."),
   aspect: "",
   mots: "",
   boitier: "",
@@ -84,15 +87,15 @@ const INCONNU = {
   avert: "",
   brochage: false,
 };
-export const typeDe = (c) => E.types.get(c.type) || { ...INCONNU, id: c.type, nom: `${c.type} (inconnu)` };
+export const typeDe = (c) => E.types.get(c.type) || { ...INCONNU, id: c.type, nom: tr("{0} (inconnu)", c.type) };
 export const estEpissure = (c) => typeDe(c).style === "epi";
 export const conn = (id) => E.S.connecteurs.find((c) => c.id === id);
 export const fil = (id) => E.S.fils.find((f) => f.id === id);
 // Numéro gravé sur le connecteur : 1, 2, 3… sauf quand la norme en impose un autre (A1, T, C5…)
-export const numero = (c, i) => (i === c.n ? "coque" : typeDe(c).etiq[i] || String(i + 1));
-export const nomBroche = (c, i) => (i === c.n ? "Coque" : c.noms[i] || numero(c, i));
+export const numero = (c, i) => (i === c.n ? tr("coque") : tr(typeDe(c).etiq[i] || String(i + 1)));
+export const nomBroche = (c, i) => (i === c.n ? tr("Coque") : c.noms[i] || numero(c, i));
 export const repereBroche = (c, i) => (estEpissure(c) ? c.id : `${c.id}.${numero(c, i)}`);
-export const GENRES = { M: "mâle", F: "femelle" };
+export const GENRES = { M: tr("mâle"), F: tr("femelle") };
 export const genreDe = (c) => (typeDe(c).genres ? c.genre || typeDe(c).genre || "M" : "");
 export const nomType = (c) => typeDe(c).nom + (genreDe(c) ? `, ${GENRES[genreDe(c)]}` : "");
 export const estRelie = (c, i) => E.S.fils.some((f) => (f.de === c.id && f.deB === i) || (f.vers === c.id && f.versB === i));
@@ -104,7 +107,9 @@ export function visibles(c) {
   return u.length ? u : l;
 }
 export const nomCouleur = (f) => COULEURS[f.couleur][0] + (f.filet ? ` / ${COULEURS[f.filet][0]}` : "");
-export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+// cle : à donner quand le même mot français a deux traductions
+export const pluriel = (n, mot, cle = mot) =>
+  LANGUE === "en" ? `${n} ${tr(cle)}${n === 1 ? "" : "s"}` : `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 // Même ordre que cle_tri() dans wireviz_io.py : J2 avant J10.
 export function compareReperes(a, b) {
@@ -129,7 +134,7 @@ export const liaisonsActives = (g) => {
   const actives = cles();
   return g.liaisons.filter((c) => actives.includes(c));
 };
-export const nomLiaison = (cle) => cle.replace("|", " vers ");
+export const nomLiaison = (cle) => tr("{0} vers {1}", ...cle.split("|"));
 export const longueurCoupe = (f) => liaison(cleLiaison(f)).longueur + (2 * E.S.marge) / 10; // cm
 export const chute = (f) => (f.courant * AWG[f.awg][1] * longueurCoupe(f)) / 1e5; // volts, un seul conducteur
 

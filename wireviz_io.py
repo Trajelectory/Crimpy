@@ -7,6 +7,8 @@ import re
 
 import yaml
 
+from langue import tr
+
 MM2 = {10: 5.26, 12: 3.31, 14: 2.08, 16: 1.31, 18: .82, 20: .52, 22: .33, 24: .2, 26: .13, 28: .081, 30: .051, 32: .032}
 COULEURS = {"BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ"}
 CODES = {
@@ -76,12 +78,12 @@ def importer(texte, nom, catalogue):
     try:
         doc = yaml.safe_load(texte)
     except (yaml.YAMLError, RecursionError) as e:
-        raise ErreurImport(f"YAML illisible : {str(e)[:200]}") from e
+        raise ErreurImport(tr("YAML illisible : {0}", str(e)[:200])) from e
     if not isinstance(doc, dict) or not isinstance(doc.get("connections"), list):
-        raise ErreurImport("Ce fichier n'a pas de section « connections » : ce n'est pas un plan WireViz complet.")
+        raise ErreurImport(tr("Ce fichier n'a pas de section « connections » : ce n'est pas un plan WireViz complet."))
     defs, cables = doc.get("connectors") or {}, doc.get("cables") or {}
     if not isinstance(defs, dict) or not isinstance(cables, dict):
-        raise ErreurImport("Sections « connectors » ou « cables » mal formées.")
+        raise ErreurImport(tr("Sections « connectors » ou « cables » mal formées."))
     types = {t["id"]: t for t in catalogue}
     remarques, conns, labels, fils, liaisons, sorties, entrees = [], {}, {}, [], {}, set(), set()
     reperes = {}
@@ -111,16 +113,16 @@ def importer(texte, nom, catalogue):
             return conns[ref]
         d = defs.get(modele(ref)) or {}
         if not isinstance(d, dict):
-            raise ErreurImport(f"Connecteur {ref} mal formé.")
+            raise ErreurImport(tr("Connecteur {0} mal formé.", ref))
         cherche = f"{d.get('type', '')} {d.get('subtype', '')}".lower()
         t = next((k for motif, k in MOTIFS if k in types and re.search(motif, cherche)), None)
         if t is None:
             t = "nu" if d.get("style") == "simple" else "gen"
             if t == "gen":
-                noter(f"{ref} : type « {texte_court(d.get('type'))} » non reconnu, importé en générique.")
+                noter(tr("{0} : type « {1} » non reconnu, importé en générique.", ref, texte_court(d.get('type'))))
         noms, pins = [str(x) for x in _liste(d.get("pinlabels"))], _liste(d.get("pins"))
         n = 1 if t == "epi" else max(int(d.get("pincount") or 0), len(noms), len(pins), 1)
-        coque = bool(t != "epi" and noms and noms[-1] == "Coque" and types[t].get("coque"))
+        coque = bool(t != "epi" and noms and noms[-1] in ("Coque", "Shell") and types[t].get("coque"))
         if coque:  # notre propre export ajoute la coque en dernière broche
             n, noms = n - 1, noms[:-1]
         if types[t]["min"] == types[t]["max"] != n:
@@ -144,10 +146,10 @@ def importer(texte, nom, catalogue):
         elif v.isdigit() and int(v) > 0:
             i = int(v) - 1
         else:
-            raise ErreurImport(f"Broche « {v} » introuvable sur {ref}.")
+            raise ErreurImport(tr("Broche « {0} » introuvable sur {1}.", v, ref))
         c["n"] = max(c["n"], i + 1 - c["coque"])
         if c["n"] > 100:
-            raise ErreurImport(f"{ref} : plus de 100 broches.")
+            raise ErreurImport(tr("{0} : plus de 100 broches.", ref))
         return i
 
     def fil_couleur(cable, brin):
@@ -159,7 +161,7 @@ def importer(texte, nom, catalogue):
         i = etiquettes.index(str(brin)) if str(brin) in etiquettes else int(brin) - 1 if str(brin).isdigit() else 0
         c, filet, ok = _couleur(couleurs[i % len(couleurs)] if couleurs else "", i)
         if not ok:
-            noter(f"{cable} : couleurs absentes ou non reconnues, attribuées automatiquement.")
+            noter(tr("{0} : couleurs absentes ou non reconnues, attribuées automatiquement.", cable))
         return c, filet
 
     for bloc in doc["connections"]:
@@ -171,7 +173,7 @@ def importer(texte, nom, catalogue):
             else:
                 refs = item if isinstance(item, list) else [item]
                 if any(re.fullmatch(r"[<=>-]+", str(r)) for r in refs):
-                    noter("Les flèches entre connecteurs accouplés ne sont pas reprises.")
+                    noter(tr("Les flèches entre connecteurs accouplés ne sont pas reprises."))
                     colonnes.append(None)
                     continue
                 colonnes.append([(str(r), 1) for r in refs])
@@ -180,12 +182,12 @@ def importer(texte, nom, catalogue):
         lignes = max((len(c) for c in colonnes if c), default=0)
         colonnes = [c * lignes if c and len(c) == 1 else c for c in colonnes]
         if any(c is not None and len(c) != lignes for c in colonnes):
-            raise ErreurImport("Une connexion n'a pas le même nombre de broches et de fils de chaque côté.")
+            raise ErreurImport(tr("Une connexion n'a pas le même nombre de broches et de fils de chaque côté."))
         for k, col in enumerate(colonnes):
             for i, (ref, brin) in enumerate(col or []):
                 m = modele(ref)
                 if m is None:
-                    raise ErreurImport(f"« {ref} » est utilisé mais pas défini.")
+                    raise ErreurImport(tr("« {0} » est utilisé mais pas défini.", ref))
                 if m not in cables:
                     connecteur(ref)
                     continue
@@ -198,14 +200,14 @@ def importer(texte, nom, catalogue):
                         if nu not in conns:
                             conns[nu] = {"id": repere(nu), "type": "nu", "n": lignes, "x": 0, "y": 0, "flip": False, "coque": False, "noms": []}
                             labels[nu] = ([], [])
-                            noter(f"{ref} : bout sans connecteur importé en fils nus.")
+                            noter(tr("{0} : bout sans connecteur importé en fils nus.", ref))
                         bouts.append((nu, i))
                         conns[nu]["n"] = max(conns[nu]["n"], i + 1)
                     else:
                         bouts.append((v[0], broche(*v)))
                 (a, pa), (b, pb) = bouts
                 if a == b:
-                    noter(f"{a} : un fil bouclé sur le même connecteur a été ignoré.")
+                    noter(tr("{0} : un fil bouclé sur le même connecteur a été ignoré.", a))
                     continue
                 sorties.add(a)
                 entrees.add(b)
@@ -216,15 +218,15 @@ def importer(texte, nom, catalogue):
                 m = re.search(r"\d+(?:[.,]\d+)?", str(d.get("length") or ""))
                 lg = float(m[0].replace(",", ".")) * 100 if m else 0
                 if not lg:
-                    noter(f"{ref} : longueur absente, mise à 30 cm.")
+                    noter(tr("{0} : longueur absente, mise à 30 cm.", ref))
                 liaisons["|".join(sorted((ia, ib), key=cle_tri))] = {
                     "longueur": round(lg, 2) or 30, "gaine": "none"}
 
     if not conns:
-        raise ErreurImport("Aucun connecteur trouvé.")
+        raise ErreurImport(tr("Aucun connecteur trouvé."))
     for cle in ("additional_bom_items", "metadata", "templates"):
         if doc.get(cle):
-            noter(f"La section « {cle} » n'est pas reprise.")
+            noter(tr("La section « {0} » n'est pas reprise.", cle))
     # Mise en place : départs à gauche, arrivées à droite, intermédiaires au milieu.
     bas = {}
     for ref, c in conns.items():
@@ -233,12 +235,12 @@ def importer(texte, nom, catalogue):
         c["y"] = bas.get(col, 0)
         bas[col] = c["y"] + c["n"] * 30 + 80
     awgs = [f["awg"] for f in fils]
-    return {"nom": nom or "Import WireViz", "marge": 5, "awg": max(set(awgs), key=awgs.count) if awgs else 24, "notes": "",
+    return {"nom": nom or tr("Import WireViz"), "marge": 5, "awg": max(set(awgs), key=awgs.count) if awgs else 24, "notes": "",
             "connecteurs": list(conns.values()), "fils": fils, "liaisons": liaisons}, remarques
 
 
 def texte_court(v):
-    return str(v or "non précisé")[:40]
+    return str(v or tr("non précisé"))[:40]
 
 
 def cle_tri(repere):
@@ -253,15 +255,15 @@ def exporter(cable, types):
         t = types.get(c["type"], {"nom": c["type"]})
         d = {"type": t["nom"]}
         if t.get("genres"):
-            d["subtype"] = {"M": "mâle", "F": "femelle"}[c["genre"] or t["genre"] or "M"]
-        numeros[c["id"]] = [(t.get("etiq") or [])[i:i + 1] or [i + 1] for i in range(c["n"])]
-        numeros[c["id"]] = [int(x[0]) if str(x[0]).isdigit() else x[0] for x in numeros[c["id"]]] + ["coque"] * c["coque"]
+            d["subtype"] = tr({"M": "mâle", "F": "femelle"}[c["genre"] or t["genre"] or "M"])
+        numeros[c["id"]] = [[tr(x) for x in (t.get("etiq") or [])[i:i + 1]] or [i + 1] for i in range(c["n"])]
+        numeros[c["id"]] = [int(x[0]) if str(x[0]).isdigit() else x[0] for x in numeros[c["id"]]] + [tr("coque")] * c["coque"]
         if c["type"] == "epi":
             d["style"] = "simple"
         else:
             d["pins"] = numeros[c["id"]]
             if any(c["noms"]):
-                d["pinlabels"] = [n or str(p) for n, p in zip(c["noms"], d["pins"])] + ["Coque"] * c["coque"]
+                d["pinlabels"] = [n or str(p) for n, p in zip(c["noms"], d["pins"])] + [tr("Coque")] * c["coque"]
         doc["connectors"][c["id"]] = d
     epi = {c["id"] for c in cable["connecteurs"] if c["type"] == "epi"}
     groupes = {}
@@ -283,7 +285,7 @@ def exporter(cable, types):
         if "s" in brins:
             doc["cables"][f"W{i}"]["shield"] = True
         if brins == ["s"]:  # WireViz refuse un câble sans aucun fil
-            doc["cables"][f"W{i}"] |= {"colors": ["GY"], "notes": "Tresse seule"}
+            doc["cables"][f"W{i}"] |= {"colors": ["GY"], "notes": tr("Tresse seule")}
             brins = [1]
 
         def bout(r):

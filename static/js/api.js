@@ -1,4 +1,5 @@
 // Échanges avec le serveur Flask.
+import { tr } from "./langue.js";
 export class ErreurApi extends Error {
   constructor(message, code) {
     super(message);
@@ -15,11 +16,11 @@ async function appel(methode, url, corps, extra = {}) {
       ...extra,
     });
   } catch {
-    throw new ErreurApi("Serveur injoignable. Crimpy est-il encore lancé ?", 0);
+    throw new ErreurApi(tr("Serveur injoignable. Crimpy est-il encore lancé ?"), 0);
   }
   const type = r.headers.get("Content-Type") || "",
     d = type.includes("json") ? await r.json() : await r.text();
-  if (!r.ok) throw new ErreurApi(d.erreur || `Erreur ${r.status}`, r.status);
+  if (!r.ok) throw new ErreurApi(d.erreur || tr("Erreur {0}", r.status), r.status);
   return d;
 }
 const c = (id) => `/api/cables/${encodeURIComponent(id)}`;
@@ -34,6 +35,7 @@ export const api = {
   creer: (cable) => appel("POST", "/api/cables", cable),
   enregistrer: (id, cable, extra) => appel("PUT", c(id), cable, extra),
   supprimer: (id) => appel("DELETE", c(id)),
+  langue: (l) => appel("PUT", "/api/langue", { langue: l }),
   importer: (yaml, nom) => appel("POST", "/api/importer", { yaml, nom }),
   quitter: () => appel("POST", "/api/quitter", {}),
   wireviz: (id) => appel("GET", `${c(id)}/wireviz`),

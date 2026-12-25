@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ langue }}">
 <head>
   <meta charset="utf-8">
   <title>Crimpy</title>
@@ -11,34 +11,35 @@
 <body>
 <div id="app" data-page="accueil">
   <header>
-    <button id="mesCables">Mes câbles</button>
-    <input id="name" aria-label="Nom du câble" maxlength="120">
-    <div class="seg" role="group" aria-label="Vue"><button id="vPlan" aria-pressed="true">Plan</button><button id="vFiche" aria-pressed="false">Fiche d'atelier</button></div>
+    <button id="mesCables">{{ tr("Mes câbles") }}</button>
+    <input id="name" aria-label="{{ tr("Nom du câble") }}" maxlength="120">
+    <div class="seg" role="group" aria-label="{{ tr("Vue") }}"><button id="vPlan" aria-pressed="true">{{ tr("Plan") }}</button><button id="vFiche" aria-pressed="false">{{ tr("Fiche d'atelier") }}</button></div>
     <span id="etat" class="mut" aria-live="polite"></span>
     <span class="grow"></span>
-    <button id="undo">Annuler</button><button id="redo">Rétablir</button>
-    <select id="exporter" aria-label="Exporter"><option value="">Exporter…</option><option value="pdf">PDF ou impression</option><option value="svg">Plan en SVG</option><option value="png">Plan en PNG</option><option value="csv">Coupe et matériel (CSV)</option><option value="yml">YAML WireViz</option><option value="json">Projet (JSON)</option></select>
+    <button id="undo">{{ tr("Annuler") }}</button><button id="redo">{{ tr("Rétablir") }}</button>
+    <select id="exporter" aria-label="{{ tr("Exporter") }}"><option value="">{{ tr("Exporter…") }}</option><option value="pdf">{{ tr("PDF ou impression") }}</option><option value="svg">{{ tr("Plan en SVG") }}</option><option value="png">{{ tr("Plan en PNG") }}</option><option value="csv">{{ tr("Coupe et matériel (CSV)") }}</option><option value="yml">{{ tr("YAML WireViz") }}</option><option value="json">{{ tr("Projet (JSON)") }}</option></select>
   </header>
   <main id="accueil">
-    <div class="ent"><h1><img src="{{ url_for('static', filename='img/icone.svg') }}" alt="Crimpy" width="52" height="52">Mes câbles</h1><div class="row"><button id="importer">Importer un YAML WireViz</button><button id="neuf" class="pri">Nouveau câble</button>{% if quitter %}<button id="quitter">Quitter</button>{% endif %}</div></div>
+    <div class="ent"><h1><img src="{{ url_for('static', filename='img/icone.svg') }}" alt="Crimpy" width="52" height="52">{{ tr("Mes câbles") }}</h1><div class="row"><select id="langue" aria-label="Langue / Language">{% for code, nom in langues.items() %}<option value="{{ code }}"{% if code == langue %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select><button id="importer">{{ tr("Importer un YAML WireViz") }}</button><button id="neuf" class="pri">{{ tr("Nouveau câble") }}</button>{% if quitter %}<button id="quitter">{{ tr("Quitter") }}</button>{% endif %}</div></div>
     <input type="file" id="fichier" accept=".yml,.yaml,.json" hidden>
     <ul id="liste" class="projs"></ul>
-    <h2>Partir d'un exemple</h2>
+    <h2>{{ tr("Partir d'un exemple") }}</h2>
     <ul id="exemples" class="projs"></ul>
-    <p class="mut pied">Crimpy {{ version }}. Tes câbles sont dans {{ dossier }}</p>
+    <p class="mut pied">{{ tr("Crimpy {0}. Tes câbles sont dans {1}", version, dossier) }}</p>
   </main>
-  <aside id="lib" aria-label="Connecteurs">
-    <div class="top"><h2>Connecteurs</h2><input id="q" type="search" placeholder="JST, batterie, LED…" aria-label="Chercher un connecteur"><select id="famille" aria-label="Famille de connecteurs"></select><button id="nouveauType">Créer un type</button></div>
+  <aside id="lib" aria-label="{{ tr("Connecteurs") }}">
+    <div class="top"><h2>{{ tr("Connecteurs") }}</h2><input id="q" type="search" placeholder="{{ tr("JST, batterie, LED…") }}" aria-label="{{ tr("Chercher un connecteur") }}"><select id="famille" aria-label="{{ tr("Famille de connecteurs") }}"></select><button id="nouveauType">{{ tr("Créer un type") }}</button></div>
     <div id="cards"></div>
   </aside>
-  <section id="stage"><svg id="cv" role="group" aria-label="Plan du câble" tabindex="0"></svg>
+  <section id="stage"><svg id="cv" role="group" aria-label="{{ tr("Plan du câble") }}" tabindex="0"></svg>
     <div class="float l"><span id="tip" aria-live="polite" hidden></span></div>
-    <div class="float r"><button id="zo" aria-label="Dézoomer">−</button><button id="zi" aria-label="Zoomer">+</button><button id="fit">Ajuster</button></div>
+    <div class="float r"><button id="zo" aria-label="{{ tr("Dézoomer") }}">−</button><button id="zi" aria-label="{{ tr("Zoomer") }}">+</button><button id="fit">{{ tr("Ajuster") }}</button></div>
   </section>
-  <section id="side" aria-label="Propriétés"><div id="insp"></div><div id="chk" aria-live="polite"></div></section>
+  <section id="side" aria-label="{{ tr("Propriétés") }}"><div id="insp"></div><div id="chk" aria-live="polite"></div></section>
   <div id="fiche"></div>
 </div>
-<dialog id="dlg" aria-label="Fenêtre"><div id="dl"></div></dialog>
+<dialog id="dlg" aria-label="{{ tr("Fenêtre") }}"><div id="dl"></div></dialog>
+<script type="application/json" id="dico">{{ dico | tojson }}</script>
 <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

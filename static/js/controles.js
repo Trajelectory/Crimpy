@@ -14,7 +14,9 @@ import {
   liaisonsActives,
   nomLiaison,
   fr,
+  pluriel,
 } from "./etat.js";
+import { tr } from "./langue.js";
 
 // Nom de broche vers nature : masse, alim (avec tension si elle est connue), signal, ou inconnu.
 export function nature(nom) {
@@ -44,8 +46,8 @@ const differentiel = (nom) => {
 const sansSens = (b) => b.replace(/TX|RX/, "X");
 
 function conflit(a, b) {
-  if ((a.t === "masse" && b.t === "alim") || (a.t === "alim" && b.t === "masse")) return "Court-circuit";
-  if (a.t === "alim" && b.t === "alim" && a.v != null && b.v != null && a.v !== b.v) return "Tensions différentes";
+  if ((a.t === "masse" && b.t === "alim") || (a.t === "alim" && b.t === "masse")) return tr("Court-circuit");
+  if (a.t === "alim" && b.t === "alim" && a.v != null && b.v != null && a.v !== b.v) return tr("Tensions différentes");
   return "";
 }
 
@@ -89,31 +91,31 @@ export function controler() {
       const t = typeDe(c);
       if (!estEpissure(c)) (usage[repereBroche(c, i)] ??= []).push(f.id);
       if (f.couleur === "SH") continue;
-      if (f.awg < t.awg[0]) ajouter(2, `AWG ${f.awg} trop gros pour ${t.nom} (${c.id} : AWG ${t.awg[0]} à ${t.awg[1]})`, f.id);
-      if (f.awg > t.awg[1]) ajouter(2, `AWG ${f.awg} trop fin pour ${t.nom} (${c.id} : AWG ${t.awg[0]} à ${t.awg[1]})`, f.id);
+      if (f.awg < t.awg[0]) ajouter(2, tr("AWG {0} trop gros pour {1} ({2} : AWG {3} à {4})", f.awg, t.nom, c.id, ...t.awg), f.id);
+      if (f.awg > t.awg[1]) ajouter(2, tr("AWG {0} trop fin pour {1} ({2} : AWG {3} à {4})", f.awg, t.nom, c.id, ...t.awg), f.id);
       if (t.courant != null && f.courant > t.courant)
-        ajouter(2, `${fr(f.courant)} A dépasse les ${fr(t.courant)} A par contact de ${t.nom} (${c.id})`, f.id);
+        ajouter(2, tr("{0} A dépasse les {1} A par contact de {2} ({3})", fr(f.courant), fr(t.courant), t.nom, c.id), f.id);
     }
     if (f.coupe) continue;
     const da = differentiel(a.noms[f.deB]),
       db = differentiel(b.noms[f.versB]);
     const c = conflit(na, nb),
       types = [na.t, nb.t];
-    if (c) ajouter(2, `${c} : ${A} sur ${B} (${trajet})`, f.id);
+    if (c) ajouter(2, tr("{0} : {1} sur {2} ({3})", c, A, B, trajet), f.id);
     else if (types.includes("signal") && (types.includes("alim") || types.includes("masse")))
-      ajouter(1, `Alim ou masse sur un signal : ${A} → ${B} (${trajet})`, f.id);
+      ajouter(1, tr("Alim ou masse sur un signal : {0} → {1} ({2})", A, B, trajet), f.id);
     else if (na.t === "signal" && nb.t === "signal") {
       if (na.s === "DP_PWR" && nb.s === "DP_PWR")
-        ajouter(2, "DP_PWR relié d'un bout à l'autre : les deux alimentations 3,3 V se retrouvent face à face", f.id);
-      else if (na.s === nb.s && /^(SS)?(TX|RX)/.test(na.s)) ajouter(1, `${A} sur ${B} : TX et RX à croiser ?`, f.id);
+        ajouter(2, tr("DP_PWR relié d'un bout à l'autre : les deux alimentations 3,3 V se retrouvent face à face"), f.id);
+      else if (na.s === nb.s && /^(SS)?(TX|RX)/.test(na.s)) ajouter(1, tr("{0} sur {1} : TX et RX à croiser ?", A, B), f.id);
       else if (na.s === nb.s && / (IN|OUT)$/.test(na.s))
-        ajouter(1, `${A} sur ${B} : ${/OUT$/.test(na.s) ? "deux sorties" : "deux entrées"} reliées ensemble`, f.id);
+        ajouter(1, tr(/OUT$/.test(na.s) ? "{0} sur {1} : deux sorties reliées ensemble" : "{0} sur {1} : deux entrées reliées ensemble", A, B), f.id);
       else if (da && db && sansSens(da.base) === sansSens(db.base) && da.signe !== db.signe)
-        ajouter(2, `Paire inversée : ${A} sur ${B} (${trajet})`, f.id);
+        ajouter(2, tr("Paire inversée : {0} sur {1} ({2})", A, B, trajet), f.id);
       else if (da && db && sansSens(da.base) !== sansSens(db.base))
-        ajouter(1, `Paires mélangées : ${A} sur ${B} (${trajet})`, f.id);
+        ajouter(1, tr("Paires mélangées : {0} sur {1} ({2})", A, B, trajet), f.id);
       else if (na.s !== nb.s && COUPLES.some((p) => p.includes(na.s) && p.includes(nb.s)))
-        ajouter(1, `${A} et ${B} semblent inversés (${trajet})`, f.id);
+        ajouter(1, tr("{0} et {1} semblent inversés ({2})", A, B, trajet), f.id);
     }
   }
 
@@ -130,36 +132,39 @@ export function controler() {
           relie = (f, x) => (f.de === x.id && f.deB === x.i) || (f.vers === x.id && f.versB === x.i);
         if (!c || S.fils.some((f) => relie(f, p[i]) && relie(f, p[j]))) continue;
         const [x, y] = [p[i], p[j]].map((q) => `${repereBroche(conn(q.id), q.i)} ${nomBroche(conn(q.id), q.i)}`);
-        ajouter(2, `${c} par une dérivation : ${x} et ${y} sont reliés`, S.fils.find((f) => relie(f, p[i])).id);
+        ajouter(2, tr("{0} par une dérivation : {1} et {2} sont reliés", c, x, y), S.fils.find((f) => relie(f, p[i])).id);
         break recherche;
       }
   }
 
   for (const [k, l] of Object.entries(usage))
-    if (l.length > 1) ajouter(1, `${l.length} fils dans le contact ${k} : double sertissage, ou épissure à ajouter`, l[1]);
+    if (l.length > 1) ajouter(1, tr("{0} fils dans le contact {1} : double sertissage, ou épissure à ajouter", l.length, k), l[1]);
   for (const c of S.connecteurs) {
     const t = typeDe(c),
       cc = c.noms.indexOf("CC");
     if (!S.fils.some((f) => f.de === c.id || f.vers === c.id)) continue;
-    if (/^Brochage de référence/.test(t.avert))
-      surConn(1, `${c.id} (${t.nom}) : brochage de référence, préfère un câble du commerce`, c);
+    if (/^(Brochage de référence|Reference pinout)/.test(t.avert))
+      surConn(1, tr("{0} ({1}) : brochage de référence, préfère un câble du commerce", c.id, t.nom), c);
     if (t.id === "usbc" && cc >= 0 && !estRelie(c, cc))
       surConn(
         1,
-        `${c.id} : CC en l'air. Prévois la résistance (56 kΩ vers VBUS, ou 5,1 kΩ vers GND côté appareil), sinon une source USB-C ne donnera rien`,
+        tr(
+          "{0} : CC en l'air. Prévois la résistance (56 kΩ vers VBUS, ou 5,1 kΩ vers GND côté appareil), sinon une source USB-C ne donnera rien",
+          c.id,
+        ),
         c,
       );
   }
   for (const c of S.connecteurs)
     if (estEpissure(c) && S.fils.filter((f) => f.de === c.id || f.vers === c.id).length === 1)
-      ajouter(1, `${c.id} n'a qu'un seul fil`, S.fils.find((f) => f.de === c.id || f.vers === c.id).id);
+      ajouter(1, tr("{0} n'a qu'un seul fil", c.id), S.fils.find((f) => f.de === c.id || f.vers === c.id).id);
 
   for (const cle of cles()) {
     const fils = S.fils.filter((f) => cleLiaison(f) === cle),
       vus = {},
       paires = {},
       diff = {},
-      titre = cle.replace("|", " et ");
+      titre = tr("{0} et {1}", ...cle.split("|"));
     for (const f of fils) {
       if (f.couleur === "SH") continue;
       const d = differentiel(conn(f.de).noms[f.deB]) || differentiel(conn(f.vers).noms[f.versB]);
@@ -172,22 +177,28 @@ export function controler() {
         deja = vus[k];
       // Deux masses noires ou deux +5V rouges, c'est normal. Deux signaux de la même couleur, non.
       if (deja && (n.t === "signal" || deja.t !== n.t || deja.v !== n.v))
-        ajouter(1, `Deux fils ${nomCouleur(f)} entre ${titre}`, f.id);
+        ajouter(1, tr("Deux fils {0} entre {1}", nomCouleur(f), titre), f.id);
       vus[k] = n;
     }
     for (const [b, l] of Object.entries(diff))
       if (l.length === 2 && (!l[0].paire || l[0].paire !== l[1].paire))
-        ajouter(1, `${b}+ et ${b}− à torsader ensemble (même paire)`, l[0].id);
+        ajouter(1, tr("{0}+ et {0}− à torsader ensemble (même paire)", b), l[0].id);
     for (const [p, l] of Object.entries(paires))
       if (l.length !== 2)
-        ajouter(1, `Paire ${p} entre ${titre} : ${l.length} fil${l.length > 1 ? "s" : ""} au lieu de 2`, l[0].id);
+        ajouter(1, tr("Paire {0} entre {1} : {2} au lieu de 2", p, titre, pluriel(l.length, "fil")), l[0].id);
   }
   for (const g of S.gaines) {
     const l = liaisonsActives(g).sort((a, b) => liaison(a).longueur - liaison(b).longueur);
     if (l.length && g.longueur > liaison(l[0]).longueur)
       ajouter(
         1,
-        `Gaine ${g.id} (${fr(g.longueur)} cm) plus longue que les fils ${nomLiaison(l[0])} (${fr(liaison(l[0]).longueur)} cm)`,
+        tr(
+          "Gaine {0} ({1} cm) plus longue que les fils {2} ({3} cm)",
+          g.id,
+          fr(g.longueur),
+          nomLiaison(l[0]),
+          fr(liaison(l[0]).longueur),
+        ),
         S.fils.find((f) => cleLiaison(f) === l[0]).id,
       );
   }
@@ -199,6 +210,6 @@ export function controler() {
     else uniques.set(p.texte, { ...p, nb: 1 });
   }
   return [...uniques.values()]
-    .map((p) => (p.nb > 1 ? { ...p, texte: `${p.texte}, ${p.nb} fois` } : p))
+    .map((p) => (p.nb > 1 ? { ...p, texte: tr("{0}, {1} fois", p.texte, p.nb) } : p))
     .sort((a, b) => b.niveau - a.niveau);
 }

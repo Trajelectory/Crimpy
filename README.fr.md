@@ -10,6 +10,7 @@
 
 ## Fonctions
 
+- **En français et en anglais** : la langue se choisit sur la page d'accueil.
 - **81 types de connecteurs illustrés**, avec recherche et favoris :
   - Dupont mâle et femelle, IDC, JST, Molex, Qwiic, Grove
   - XT30/60/90, MR30/60, borniers à vis et débrochables, cosses
@@ -73,8 +74,9 @@ Les contrôles aident à repérer les erreurs. Ils ne remplacent pas un test de 
 - `cables/` : un fichier JSON par câble, enregistré automatiquement. Les câbles supprimés vont dans `cables/corbeille/`.
 - `data/mes_connecteurs.json` : les types que tu as créés ou modifiés.
 - `data/favoris.json` : tes favoris.
+- `data/reglages.json` : ta langue.
 
-Git ignore les trois. Pour mettre Crimpy à jour, garde-les et remplace tout le reste.
+Git ignore tout ça. Pour mettre Crimpy à jour, garde-les et remplace tout le reste.
 
 ## WireViz
 

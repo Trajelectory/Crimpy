@@ -4,9 +4,9 @@
 
 Visual editor for custom cables and wiring harnesses: illustrated connectors, drag-to-wire, error checks and printable build sheets.
 
-*[Version française](README.fr.md)*. The interface itself is in French for now.
+*[Version française](README.fr.md)*. The app comes in English and French: pick your language on the home page.
 
-![Crimpy editor: a JST XH connector wired to a Dupont and a Qwiic connector](docs/plan.png)
+![Crimpy editor: a JST XH connector wired to a Dupont and a Qwiic connector](docs/plan-en.png)
 
 ## Features
 
@@ -26,13 +26,14 @@ Visual editor for custom cables and wiring harnesses: illustrated connectors, dr
 - **Live checks**: shorts (including through a splice), mismatched voltages, TX on TX, swapped SDA/SCL, wire gauge that doesn't fit the contact, too much current, swapped or untwisted differential pairs, and more.
 - **Build sheet**: drawing, cut list, bill of materials and numbered connector faces.
 - **Exports**: PDF (through the browser's print dialog), SVG, PNG, CSV, JSON and WireViz YAML. WireViz YAML import too.
+- **English and French** interface.
 - **Local and offline**: plain JSON files, no account, no database.
 
-![Printable build sheet with the drawing and the cut list](docs/fiche.png)
+![Printable build sheet with the drawing and the cut list](docs/fiche-en.png)
 
 ## Install
 
-**Windows**: download `Crimpy.exe` from the [latest release](../../releases/latest) and run it. No Python needed. Crimpy opens in your browser; click **Quitter** on the home page to stop it. The exe is not signed, so Windows may show a SmartScreen warning the first time: choose "More info", then "Run anyway".
+**Windows**: download `Crimpy.exe` from the [latest release](../../releases/latest) and run it. No Python needed. Crimpy opens in your browser; click **Quit** on the home page to stop it. The exe is not signed, so Windows may show a SmartScreen warning the first time: choose "More info", then "Run anyway".
 
 Your cables are saved in `Documents\Crimpy`, or next to the exe if there is a `cables` folder there.
 
@@ -50,7 +51,7 @@ Crimpy opens at http://127.0.0.1:5080.
 
 ## Before you crimp
 
-**The position of pin 1 is not verified for any of the connectors supplied.** Check the datasheet, then set it once in « Modifier ce type » (Edit this type) and tick « Broche 1 vérifiée » (Pin 1 verified). Until then, Crimpy shows a warning. Pinouts marked « standard » were cross-checked online. Ratings marked « à confirmer » (to be confirmed) need the same check.
+**The position of pin 1 is not verified for any of the connectors supplied.** Check the datasheet, then set it once in "Edit this type" and tick "Pin 1 verified". Until then, Crimpy shows a warning. Pinouts marked "standard" were cross-checked online. Ratings marked "to be confirmed" need the same check.
 
 The checks help you catch mistakes. They don't replace a continuity test.
 
@@ -61,7 +62,7 @@ The checks help you catch mistakes. They don't replace a continuity test.
 | Action | How |
 |---|---|
 | Connect two pins | Drag from one to the other, or click both |
-| Join several wires | Place a splice (« Épissure ») and drag each wire to it |
+| Join several wires | Place a splice and drag each wire to it |
 | Move a connector | Drag it, or use the arrow keys |
 | Zoom and pan | Mouse wheel, drag the background |
 | Delete | Delete |
@@ -73,8 +74,9 @@ The checks help you catch mistakes. They don't replace a continuity test.
 - `cables/`: one JSON file per cable, saved automatically. Deleted cables go to `cables/corbeille/`.
 - `data/mes_connecteurs.json`: the connector types you created or changed.
 - `data/favoris.json`: your favourites.
+- `data/reglages.json`: your language.
 
-Git ignores all three. To update Crimpy, keep these and replace everything else.
+Git ignores all of these. To update Crimpy, keep these and replace everything else.
 
 ## WireViz
 
@@ -98,6 +100,9 @@ Environment variables:
 | File | Role |
 |---|---|
 | `app.py` | Flask server, files, validation |
+| `langue.py` | Language choice and translation, server side |
+| `static/lang/en.json` | English translation: one line per French string |
+| `static/js/langue.js` | Translation in the browser |
 | `wireviz_io.py` | WireViz import and export |
 | `data/connecteurs.json` | Connector library |
 | `exemples/` | Sample cables shown on the home page |

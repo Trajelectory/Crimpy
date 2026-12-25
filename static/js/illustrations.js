@@ -1,5 +1,6 @@
 // Dessins des connecteurs. Tout est généré : un nouveau type n'a besoin que d'un style et d'une couleur.
 import { COULEURS as COL } from "./etat.js";
+import { tr } from "./langue.js";
 import { FORMES, FICHES, contacts } from "./formes.js";
 const U = 22;
 export const shade = (h, f) =>
@@ -251,7 +252,7 @@ function fiche(t, etiquettes, genre = "M") {
           `<path d="M${p} ${y + h / 2 + 2}v9" stroke="var(--mute)"/><text x="${p}" y="${y + h / 2 + 25}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${l[i]}</text>`,
       )
       .join("");
-  return `<svg viewBox="-18 10 222 84" ${etiquettes ? 'role="img" aria-label="Fiche et ses contacts"' : 'aria-hidden="true"'}>${s}</svg>`;
+  return `<svg viewBox="-18 10 222 84" ${etiquettes ? `role="img" aria-label="${tr("Fiche et ses contacts")}"` : 'aria-hidden="true"'}>${s}</svg>`;
 }
 function cosse(t, genre) {
   const m = "#c3c9ce",
@@ -347,7 +348,7 @@ export function face(t, n, coteContact = false, genre = t.genre) {
   const autreGenre = t.genres && genre !== (t.genre || "M");
   if (t.style === "forme") {
     const f = FORMES[t.dispo];
-    return `<svg viewBox="-6 -6 ${f.W + 12} ${f.H + (f.clip ? 20 : 12)}" role="img" aria-label="Face du connecteur, ${n} contacts">${faceForme(t, n, genre, coteContact !== (t.genres && genre === "F"), true, t.p1[0] === "b")}</svg>`;
+    return `<svg viewBox="-6 -6 ${f.W + 12} ${f.H + (f.clip ? 20 : 12)}" role="img" aria-label="${tr("Face du connecteur, {0} contacts", n)}">${faceForme(t, n, genre, coteContact !== (t.genres && genre === "F"), true, t.p1[0] === "b")}</svg>`;
   }
   const miroir = coteContact !== !!autreGenre;
   const g = geo(t, n),
@@ -360,7 +361,7 @@ export function face(t, n, coteContact = false, genre = t.genre) {
           const y = t.rangees === 2 && t.p1[0] === "b" ? H - y0 : y0;
           if (miroir) x = W - x;
           const enHaut = t.rangees === 2 && y < H / 2;
-          return `<text x="${x}" y="${enHaut ? -9 : H + 15}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${t.style === "xt" && n === 2 ? ["+", "−"][i] : t.etiq?.[i] || i + 1}</text>`;
+          return `<text x="${x}" y="${enHaut ? -9 : H + 15}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${t.style === "xt" && n === 2 ? ["+", "−"][i] : tr(t.etiq?.[i] || String(i + 1))}</text>`;
         }).join("");
-  return `<svg viewBox="-10 -24 ${W + 20} ${H + 46}" role="img" aria-label="Face du connecteur, ${n} broches"><g ${miroir ? `transform="translate(${W} 0) scale(-1 1)"` : ""}>${front(t, n, g, genre)}</g>${num}</svg>`;
+  return `<svg viewBox="-10 -24 ${W + 20} ${H + 46}" role="img" aria-label="${tr("Face du connecteur, {0} contacts", n)}"><g ${miroir ? `transform="translate(${W} 0) scale(-1 1)"` : ""}>${front(t, n, g, genre)}</g>${num}</svg>`;
 }

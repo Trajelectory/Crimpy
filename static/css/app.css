@@ -629,6 +629,9 @@ dialog::backdrop {
   gap: 12px;
   margin-bottom: 18px;
 }
+.ent select {
+  width: auto;
+}
 .ent h1 {
   display: flex;
   align-items: center;

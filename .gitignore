@@ -11,3 +11,4 @@ dist/
 cables/
 data/mes_connecteurs.json
 data/favoris.json
+data/reglages.json

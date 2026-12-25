@@ -17,7 +17,9 @@ import {
   visibles,
   esc,
   fr,
+  pluriel,
 } from "./etat.js";
+import { tr } from "./langue.js";
 import { shade, lum, inkOn } from "./illustrations.js";
 
 export const ROW = 30; // hauteur d'une broche
@@ -125,7 +127,7 @@ export function traces() {
 function dessinEpissure(c, statique) {
   const choisi = !statique && E.sel?.t === "conn" && E.sel.id === c.id,
     arme = E.arme?.id === c.id;
-  const attr = (x) => (x ? `data-pin="${c.id}:0" tabindex="0" role="button" aria-label="Épissure ${c.id}"` : "");
+  const attr = (x) => (x ? `data-pin="${c.id}:0" tabindex="0" role="button" aria-label="${tr("Épissure {0}", c.id)}"` : "");
   return `<g ${statique ? "" : `data-node="${c.id}"`} transform="translate(${c.x} ${c.y})">
     ${choisi ? '<rect x="-14" y="-24" width="80" height="60" rx="8" fill="none" stroke="var(--acc)" stroke-width="2"/>' : ""}
     <rect x="0" y="-20" width="52" height="20" fill="transparent"/>
@@ -209,7 +211,7 @@ function dessinConnecteur(c, statique) {
     s += `<rect x="-9" y="-46" width="${LARGEUR + 18}" height="${H + 55}" rx="8" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
   s += `<rect x="0" y="-42" width="${LARGEUR}" height="${H + 42}" fill="transparent"/>
     <text x="${ax}" y="-25" text-anchor="${debut}" font-size="17" font-weight="600" fill="var(--ink)">${c.id}</text>
-    <text x="${ax}" y="-8" text-anchor="${debut}" font-size="13" fill="var(--mute)">${esc(nomType(c))}${c.compact ? `, ${visibles(c).length} sur ${c.n}` : t.min === t.max ? "" : `, ${c.n} pt${c.n > 1 ? "s" : ""}`}</text>
+    <text x="${ax}" y="-8" text-anchor="${debut}" font-size="13" fill="var(--mute)">${esc(nomType(c))}${c.compact ? `, ${tr("{0} sur {1}", visibles(c).length, c.n)}` : t.min === t.max ? "" : `, ${pluriel(c.n, "pt")}`}</text>
     <g ${f ? `transform="translate(${LARGEUR} 0) scale(-1 1)"` : ""}>`;
   const bout = aBout ? dessinBout(t, genre, H, ys, trait) : "";
   if (!plein) s += bout;
@@ -222,10 +224,10 @@ function dessinConnecteur(c, statique) {
     const coque = i === c.n,
       y = ROW * (rang + 0.5),
       bx = X(LARGEUR + 7),
-      nom = coque ? "Coque" : (c.noms[i] || "").slice(0, 12);
+      nom = coque ? tr("Coque") : (c.noms[i] || "").slice(0, 12);
     const arme = !statique && E.arme?.id === c.id && E.arme.i === i;
     if (rang) s += `<path d="M${X(x0)} ${ROW * rang}H${X(LARGEUR)}" stroke="${nu ? "var(--line)" : trait}" stroke-opacity=".6"/>`;
-    s += `<g ${statique ? "" : `data-pin="${c.id}:${i}" tabindex="0" role="button" aria-label="${coque ? `${c.id} coque` : `${c.id} broche ${numeroBroche(c, i)} ${esc(c.noms[i])}`}"`} class="${arme ? "armed" : ""}">
+    s += `<g ${statique ? "" : `data-pin="${c.id}:${i}" tabindex="0" role="button" aria-label="${coque ? tr("{0} coque", c.id) : tr("{0} broche {1} {2}", c.id, numeroBroche(c, i), esc(c.noms[i]))}"`} class="${arme ? "armed" : ""}">
       <rect x="${f ? -16 : LARGEUR - 42}" y="${y - ROW / 2}" width="58" height="${ROW}" fill="transparent"/>`;
     if (coque)
       s += `<path d="M${X(LARGEUR - 14)} ${y}H${bx}" stroke="#737a80" stroke-width="11"/><path d="M${X(LARGEUR - 14)} ${y}H${bx}" stroke="#b4bac0" stroke-width="9"/><path d="M${X(LARGEUR - 14)} ${y}H${bx}" stroke="#7f868c" stroke-width="9" stroke-dasharray="1.6 3"/>`;
@@ -257,7 +259,7 @@ export function scene(statique) {
     const e = f.awg <= 14 ? 9 : f.awg <= 18 ? 7.5 : f.awg <= 24 ? 6 : 5,
       hex = COULEURS[f.couleur][1],
       tresse = f.couleur === "SH";
-    s += `<g ${statique ? "" : `data-wire="${f.id}" tabindex="0" role="button" aria-label="Fil ${nomCouleur(f)}, ${repereBroche(conn(f.de), f.deB)} vers ${repereBroche(conn(f.vers), f.versB)}"`} fill="none">
+    s += `<g ${statique ? "" : `data-wire="${f.id}" tabindex="0" role="button" aria-label="${tr("Fil {0}, {1} vers {2}", nomCouleur(f), repereBroche(conn(f.de), f.deB), repereBroche(conn(f.vers), f.versB))}"`} fill="none">
       <path class="halo" d="${d}" stroke="${choisi ? "var(--acc)" : "transparent"}" stroke-width="${e + 8}"/>
       <path d="${d}" stroke="${bord(hex)}" stroke-width="${e + 1.6}"/><path d="${d}" stroke="${hex}" stroke-width="${e}"/>
       ${tresse ? `<path d="${d}" stroke="#7f868c" stroke-width="${e}" stroke-dasharray="1.6 3"/>` : ""}${f.filet ? `<path d="${d}" stroke="${COULEURS[f.filet][1]}" stroke-width="${e * 0.45}" stroke-dasharray="12 9"/>` : ""}</g>`;
@@ -266,8 +268,8 @@ export function scene(statique) {
     const g = b.commune || liaison(b.cle),
       longueurs = b.liaisons.map((l) => liaison(l).longueur),
       [min, max] = [Math.min(...longueurs), Math.max(...longueurs)],
-      texte = `${min === max ? fr(min) : `${fr(min)} à ${fr(max)}`} cm`,
-      etiquette = b.commune ? `Fils ${texte}, gaine ${fr(b.commune.longueur)} cm` : texte,
+      texte = `${min === max ? fr(min) : tr("{0} à {1}", fr(min), fr(max))} cm`,
+      etiquette = b.commune ? tr("Fils {0}, gaine {1} cm", texte, fr(b.commune.longueur)) : texte,
       le = Math.max(68, etiquette.length * 6.4 + 18),
       w = b.torsade ? b.long * 0.5 : b.long - 16,
       x = b.mx - w / 2,
@@ -298,7 +300,7 @@ export function scene(statique) {
       poses.add(k);
       const p = point(c, i, conn(autre)),
         coupe = f.coupe && f[f.coupe] === id,
-        txt = coupe ? "non relié" : f.couleur + (f.filet ? `/${f.filet}` : ""),
+        txt = coupe ? tr("non relié") : f.couleur + (f.filet ? `/${f.filet}` : ""),
         W = coupe ? 58 : f.filet ? 40 : 24,
         x = p[0] + p[2] * (14 + W / 2),
         hex = COULEURS[f.couleur][1];
