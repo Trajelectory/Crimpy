@@ -79,14 +79,16 @@ function blocsLiaisons() {
   ${reunies.length ? `<details><summary>Longueur de chaque liaison</summary><div class="pile">${reunies.map(blocLiaison).join("")}</div></details>` : ""}`;
 }
 
-export function specs(t) {
+export function specs(t, genre = t.genre) {
   const l = [];
   if (t.pas) l.push(["Pas", `${fr(t.pas, 2)} mm`]);
   if (t.courant != null) l.push(["Courant max par contact", `${fr(t.courant)} A`]);
   if (t.tension != null) l.push(["Tension max", `${fr(t.tension)} V`]);
   l.push(["Fils acceptés", `AWG ${t.awg[0] === t.awg[1] ? t.awg[0] : `${t.awg[0]} à ${t.awg[1]}`}`]);
-  if (t.boitier) l.push(["Boîtier", esc(t.boitier)]);
-  for (const c of t.contacts) l.push([`Contact AWG ${c.awg[0]} à ${c.awg[1]}`, esc(c.ref)]);
+  // Les références du catalogue sont celles du genre par défaut
+  const refs = !t.genres || genre === t.genre;
+  if (refs && t.boitier) l.push(["Boîtier", esc(t.boitier)]);
+  for (const c of refs ? t.contacts : []) l.push([`Contact AWG ${c.awg[0]} à ${c.awg[1]}`, esc(c.ref)]);
   return `<dl class="kv">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}
     ${t.brochage ? '<dt>Brochage</dt><dd class="o">standard, recoupé en ligne</dd>' : ""}<dt>Valeurs</dt><dd class="${t.verifie ? "o" : "w"}">${t.verifie ? "vérifiées" : "à confirmer"}</dd></dl>
     ${t.datasheet ? `<a href="${esc(t.datasheet)}" target="_blank" rel="noopener">Ouvrir la datasheet</a>` : ""}`;
@@ -142,7 +144,7 @@ function panneauConnecteur(c) {
   ${t.coque ? `<label class="ck"><input type="checkbox" data-conn="coque" ${c.coque ? "checked" : ""}>Coque reliable à la tresse</label>` : ""}
   ${c.n > 4 ? `<label class="ck"><input type="checkbox" data-conn="compact" ${c.compact ? "checked" : ""}>Masquer les broches libres</label>` : ""}
   <div class="f"><span class="mut">Noms des broches</span><div class="pins">${c.noms.map((n, i) => `<span class="mut">${esc(numero(c, i))}</span><input data-nom="${i}" value="${esc(n)}" maxlength="12" aria-label="Nom broche ${i + 1}">`).join("")}</div></div>
-  <details><summary>Repère et caractéristiques</summary><div class="pile">${repere}${specs(t)}<button data-act="type">Modifier ce type</button></div></details>
+  <details><summary>Repère et caractéristiques</summary><div class="pile">${repere}${specs(t, genreDe(c))}<button data-act="type">Modifier ce type</button></div></details>
   <div class="two"><button data-act="retourner">Retourner</button><button data-act="dupliquer">Dupliquer</button></div><button data-act="supprimer">Supprimer ${c.id}</button>`;
 }
 

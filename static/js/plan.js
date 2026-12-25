@@ -11,18 +11,17 @@ import {
   liaison,
   nomCouleur,
   nomType,
+  genreDe,
   numero as numeroBroche,
   repereBroche,
   visibles,
   esc,
   fr,
 } from "./etat.js";
-import { shade, lum, inkOn, positions } from "./illustrations.js";
+import { shade, lum, inkOn } from "./illustrations.js";
 
 export const ROW = 30; // hauteur d'une broche
-const NW = 100,
-  HW = 62; // largeur des noms, largeur du boîtier
-export const LARGEUR = NW + HW;
+export const LARGEUR = 162; // bout qui s'emboîte compris
 export const largeur = (c) => (estEpissure(c) ? 52 : LARGEUR);
 export const hauteur = (c) => (estEpissure(c) ? ROW : visibles(c).length * ROW);
 const bord = (hex) => (lum(hex) < 60 ? "#7c848b" : shade(hex, -0.42));
@@ -136,61 +135,108 @@ function dessinEpissure(c, statique) {
   </g>`;
 }
 
+// Le bout qui s'emboîte, à gauche du boîtier (x de 0 à BOUT), fils à droite. Le dessin suit la vraie forme :
+// broches nues, broches dans une collerette, nez percé, coque métal, fiche ou cosse.
+const BOUT = 34,
+  OR = "#c9a552",
+  OR_BORD = "#6d541b",
+  METAL = "#c3c9ce",
+  METAL_BORD = "#737a80",
+  NOIR = "#0c0d0e";
+const tige = (y, x0, x1 = BOUT, h = 7) =>
+  `<path d="M${x1} ${y - h / 2}H${x0 + 5}L${x0} ${y - h / 4}V${y + h / 4}L${x0 + 5} ${y + h / 2}H${x1}Z" fill="${OR}" stroke="${OR_BORD}" stroke-width=".8"/><path d="M${x1} ${y - h / 5}H${x0 + 5}" stroke="#f0d998" stroke-width="1.2"/>`;
+const trou = (y, x, l = 18) =>
+  `<rect x="${x}" y="${y - 6.5}" width="${l}" height="13" fill="${NOIR}"/><path d="M${x + 3} ${y - 4}H${x + l}M${x + 3} ${y + 4}H${x + l}" stroke="${OR}" stroke-width="2"/>`;
+function dessinBout(t, genre, H, ys, trait) {
+  const c = t.couleur,
+    male = genre === "M",
+    boite = (x, y, w, h, fond, bord, r = 2) =>
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fond}" stroke="${bord}"/>`;
+  if (t.style === "dup") return male ? ys.map((y) => tige(y, 0)).join("") : ys.map((y) => trou(y, 0)).join("");
+  if (t.style === "cosse") {
+    const y = H / 2;
+    if (t.dispo === "oeillet")
+      return `<path d="M${BOUT} ${y - 5}H24V${y + 5}H${BOUT}Z" fill="${METAL}"/><circle cx="14" cy="${y}" r="9" fill="none" stroke="${METAL_BORD}" stroke-width="9"/><circle cx="14" cy="${y}" r="9" fill="none" stroke="${METAL}" stroke-width="7"/>`;
+    if (t.dispo === "fourche")
+      return `<path d="M${BOUT} ${y - 5}H27Q23 ${y - 13} 15 ${y - 13}H1V${y - 6}H15Q20 ${y - 6} 20 ${y}Q20 ${y + 6} 15 ${y + 6}H1V${y + 13}H15Q23 ${y + 13} 27 ${y + 5}H${BOUT}Z" fill="${METAL}" stroke="${METAL_BORD}"/>`;
+    return male
+      ? `<path d="M${BOUT} ${y - 8}H5L1 ${y - 4}V${y + 4}L5 ${y + 8}H${BOUT}Z" fill="${METAL}" stroke="${METAL_BORD}"/><circle cx="11" cy="${y}" r="2.4" fill="${NOIR}"/>`
+      : `${boite(2, y - 11, 32, 22, METAL, METAL_BORD, 1)}<path d="M2 ${y - 5}H28M2 ${y + 5}H28" stroke="${METAL_BORD}" stroke-width="2.6"/>`;
+  }
+  if (t.style === "fiche" || t.style === "jack") {
+    const y = H / 2;
+    if (!male) return `${boite(6, y - 13, 28, 26, METAL, METAL_BORD)}<rect x="6" y="${y - 6}" width="24" height="12" fill="${NOIR}"/>`;
+    if (t.style === "jack") return `${boite(2, y - 7, 32, 14, METAL, METAL_BORD, 1)}<rect x="2" y="${y - 3}" width="7" height="6" fill="${NOIR}"/>`;
+    if (t.dispo === "rca") return `${tige(y, 0, 18, 8)}${boite(14, y - 12, 20, 24, OR, OR_BORD)}`;
+    if (t.dispo === "banane")
+      return `<path d="M${BOUT} ${y - 4}H28Q17 ${y - 10} 6 ${y - 4}Q1 ${y} 6 ${y + 4}Q17 ${y + 10} 28 ${y + 4}H${BOUT}Z" fill="${OR}" stroke="${OR_BORD}"/>`;
+    const bagues = { jack2: [13], jack3: [13, 21], jack4: [12, 19, 26] }[t.dispo] || [];
+    return `<path d="M${BOUT} ${y - 6}H10L8 ${y - 4}L1 ${y - 1.5}V${y + 1.5}L8 ${y + 4}L10 ${y + 6}H${BOUT}Z" fill="${OR}" stroke="${OR_BORD}"/>${bagues.map((x) => `<rect x="${x}" y="${y - 6.5}" width="2.6" height="13" fill="${NOIR}"/>`).join("")}`;
+  }
+  // Fiches à coque métal : USB, HDMI, Sub-D, XLR, ronds…
+  if (t.style === "db9" || (t.style === "forme" && !/^rj/.test(t.dispo)))
+    return male
+      ? `${boite(4, 4, 31, H - 8, METAL, METAL_BORD)}<path d="M8 8H${BOUT}" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`
+      : `${boite(16, 1, 19, H - 2, METAL, METAL_BORD)}<rect x="16" y="6" width="13" height="${H - 12}" fill="${NOIR}"/>`;
+  if (t.style === "forme")
+    return `${boite(3, 3, 32, H - 6, shade(c, 0.1), trait)}${ys.map((y) => `<path d="M6 ${y}H22" stroke="${OR}" stroke-width="3"/>`).join("")}`;
+  if (male)
+    // Collerette vue en coupe : on voit les broches au fond
+    return `${boite(2, 0.5, 34, H - 1, c, trait)}<rect x="2" y="4" width="32" height="${H - 8}" fill="${shade(c, lum(c) < 90 ? -0.55 : -0.72)}"/>${ys.map((y) => tige(y, 8)).join("")}`;
+  return `${boite(8, 3.5, 28, H - 7, shade(c, lum(c) < 90 ? 0.1 : -0.06), trait)}${ys.map((y) => trou(y, 8)).join("")}`;
+}
+
 function dessinConnecteur(c, statique) {
   if (estEpissure(c)) return dessinEpissure(c, statique);
   const t = typeDe(c),
     H = hauteur(c),
     f = c.flip,
-    hx = f ? 0 : NW,
-    nx = f ? HW : 0;
-  const choisi = !statique && E.sel?.t === "conn" && E.sel.id === c.id;
-  const sombre = lum(t.couleur) < 90,
-    trait = sombre ? "#777e85" : shade(t.couleur, -0.38);
-  const ax = f ? LARGEUR : 0,
-    ancre = f ? "end" : "start";
+    X = (x) => (f ? LARGEUR - x : x), // tout est pensé fils à droite, puis retourné
+    genre = genreDe(c) || (t.style === "forme" ? "M" : "F"),
+    nu = t.style === "nu",
+    plein = (t.style === "dup" && genre === "F") || t.style === "bor" || c.type === "gen",
+    aBout = !nu && !(t.style === "bor" && !t.genres) && c.type !== "gen",
+    x0 = nu || plein ? 0 : BOUT,
+    choisi = !statique && E.sel?.t === "conn" && E.sel.id === c.id,
+    trait = lum(t.couleur) < 90 ? "#777e85" : shade(t.couleur, -0.38),
+    encre = nu ? "var(--ink)" : inkOn(t.couleur),
+    ax = X(0),
+    [debut, fin] = f ? ["end", "start"] : ["start", "end"],
+    lignes = [...visibles(c).entries()],
+    ys = lignes.filter(([, i]) => i !== c.n).map(([rang]) => ROW * (rang + 0.5));
   let s = `<g ${statique ? "" : `data-node="${c.id}"`} transform="translate(${c.x} ${c.y})">`;
   if (choisi)
     s += `<rect x="-9" y="-46" width="${LARGEUR + 18}" height="${H + 55}" rx="8" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
-  s += `<rect x="0" y="-42" width="${LARGEUR}" height="42" fill="transparent"/>
-    <text x="${ax}" y="-25" text-anchor="${ancre}" font-size="17" font-weight="600" fill="var(--ink)">${c.id}</text>
-    <text x="${ax}" y="-8" text-anchor="${ancre}" font-size="13" fill="var(--mute)">${esc(nomType(c))}${c.compact ? `, ${visibles(c).length} sur ${c.n}` : t.min === t.max ? "" : `, ${c.n} pt${c.n > 1 ? "s" : ""}`}</text>
-    <rect x="${nx}" y="0" width="${NW}" height="${H}" fill="var(--panel)" stroke="var(--line)"/>`;
-  if (t.style !== "nu") {
-    const corps =
-      t.style === "xt"
-        ? f
-          ? `M0 0H${HW - 12}L${HW} 12V${H - 12}L${HW - 12} ${H}H0Z`
-          : `M${HW} 0H12L0 12V${H - 12}L12 ${H}H${HW}Z`
-        : `M3 0H${HW - 3}Q${HW} 0 ${HW} 3V${H - 3}Q${HW} ${H} ${HW - 3} ${H}H3Q0 ${H} 0 ${H - 3}V3Q0 0 3 0Z`;
-    s += `<g transform="translate(${hx} 0)"><path d="${corps}" fill="${t.couleur}" stroke="${trait}"/><path d="M${f ? HW - 9 : 9} 5V${H - 5}" stroke="${trait}" stroke-opacity=".6"/>`;
-    if (t.verrou)
-      s += `<rect x="${f ? HW - 20 : 4}" y="${H / 2 - Math.min(H * 0.28, 22)}" width="16" height="${Math.min(H * 0.56, 44)}" rx="2" fill="${shade(t.couleur, sombre ? 0.2 : -0.1)}" stroke="${trait}"/>`;
-    if (/^(db9|forme|fiche|cosse)$/.test(t.style))
-      s += `<rect x="${f ? HW - 13 : 0}" y="-2" width="13" height="${H + 4}" rx="2" fill="#c3c9ce" stroke="#737a80"/>`;
-    s += "</g>";
-  }
-  const pos = positions(t, c.n).o,
-    metal = /xt|bor|dup|idc|db9|jack|mf|forme|fiche/.test(t.style) ? "#c9a552" : "#c5cacf";
-  for (const [rang, i] of visibles(c).entries()) {
-    const coque = i === c.n;
-    const y = ROW * (rang + 0.5),
-      decale = !coque && t.rangees === 2 && pos[i][1] ? 10 : 0,
-      bx = f ? -7 : LARGEUR + 7;
+  s += `<rect x="0" y="-42" width="${LARGEUR}" height="${H + 42}" fill="transparent"/>
+    <text x="${ax}" y="-25" text-anchor="${debut}" font-size="17" font-weight="600" fill="var(--ink)">${c.id}</text>
+    <text x="${ax}" y="-8" text-anchor="${debut}" font-size="13" fill="var(--mute)">${esc(nomType(c))}${c.compact ? `, ${visibles(c).length} sur ${c.n}` : t.min === t.max ? "" : `, ${c.n} pt${c.n > 1 ? "s" : ""}`}</text>
+    <g ${f ? `transform="translate(${LARGEUR} 0) scale(-1 1)"` : ""}>`;
+  const bout = aBout ? dessinBout(t, genre, H, ys, trait) : "";
+  if (!plein) s += bout;
+  s += `<rect x="${x0}" y="0" width="${LARGEUR - x0}" height="${H}" rx="3" fill="${nu ? "var(--panel)" : t.couleur}" stroke="${nu ? "var(--line)" : trait}"/>`;
+  if (plein) s += bout;
+  if (t.verrou && !nu)
+    s += `<rect x="${x0 + 8}" y="-3" width="34" height="4" rx="1.5" fill="${shade(t.couleur, lum(t.couleur) < 90 ? 0.2 : -0.1)}" stroke="${trait}"/>`;
+  s += "</g>";
+  for (const [rang, i] of lignes) {
+    const coque = i === c.n,
+      y = ROW * (rang + 0.5),
+      bx = X(LARGEUR + 7),
+      nom = coque ? "Coque" : (c.noms[i] || "").slice(0, 12);
     const arme = !statique && E.arme?.id === c.id && E.arme.i === i;
-    if (rang) s += `<path d="M${nx} ${ROW * rang}h${NW}" stroke="var(--line)"/>`;
+    if (rang) s += `<path d="M${X(x0)} ${ROW * rang}H${X(LARGEUR)}" stroke="${nu ? "var(--line)" : trait}" stroke-opacity=".6"/>`;
     s += `<g ${statique ? "" : `data-pin="${c.id}:${i}" tabindex="0" role="button" aria-label="${coque ? `${c.id} coque` : `${c.id} broche ${numeroBroche(c, i)} ${esc(c.noms[i])}`}"`} class="${arme ? "armed" : ""}">
-      <rect x="${f ? -16 : NW + 20}" y="${y - ROW / 2}" width="${HW - 4}" height="${ROW}" fill="transparent"/>`;
+      <rect x="${f ? -16 : LARGEUR - 42}" y="${y - ROW / 2}" width="58" height="${ROW}" fill="transparent"/>`;
     if (coque)
-      s += `<path d="M${hx + (f ? HW - 14 : 14)} ${y}H${bx}" stroke="#737a80" stroke-width="11"/><path d="M${hx + (f ? HW - 14 : 14)} ${y}H${bx}" stroke="#b4bac0" stroke-width="9"/><path d="M${hx + (f ? HW - 14 : 14)} ${y}H${bx}" stroke="#7f868c" stroke-width="9" stroke-dasharray="1.6 3"/>`;
-    else if (t.style === "nu") s += `<path d="M${f ? 14 : LARGEUR - 14} ${y}H${bx}" stroke="#c98b4e" stroke-width="4"/>`;
+      s += `<path d="M${X(LARGEUR - 14)} ${y}H${bx}" stroke="#737a80" stroke-width="11"/><path d="M${X(LARGEUR - 14)} ${y}H${bx}" stroke="#b4bac0" stroke-width="9"/><path d="M${X(LARGEUR - 14)} ${y}H${bx}" stroke="#7f868c" stroke-width="9" stroke-dasharray="1.6 3"/>`;
+    else if (nu) s += `<path d="M${X(LARGEUR - 14)} ${y}H${bx}" stroke="#c98b4e" stroke-width="4"/>`;
     else if (t.style === "bor")
-      s += `<circle cx="${hx + HW / 2}" cy="${y}" r="9" fill="#cfd4d8" stroke="#6f767c"/><path d="M${hx + HW / 2 - 6} ${y + 4}l12 -8" stroke="#5a6167" stroke-width="2.4"/>`;
+      s += `<circle cx="${X(LARGEUR - 15)}" cy="${y}" r="8" fill="#cfd4d8" stroke="#6f767c"/><path d="M${X(LARGEUR - 15) - 5} ${y + 3.5}l10 -7" stroke="#5a6167" stroke-width="2.2"/>`;
     else
-      s += `<rect x="${hx + (f ? 8 + decale : HW - 32 - decale)}" y="${y - 5}" width="24" height="10" rx="1.5" fill="${sombre ? "#0c0d0e" : "#5b5a54"}"/>
-      <rect x="${hx + (f ? 11 + decale : HW - 29 - decale)}" y="${y - 2.6}" width="18" height="5.2" fill="${metal}"/>`;
+      s += `<rect x="${X(LARGEUR - 15) - 7}" y="${y - 4.5}" width="14" height="9" rx="1" fill="${NOIR}"/><rect x="${X(LARGEUR - 15) - 5}" y="${y - 2}" width="10" height="4" fill="${OR}"/>`;
     s += `<circle class="ring" cx="${bx}" cy="${y}" r="6" fill="var(--sheet)" stroke="var(--mute)" stroke-width="1.6"/></g>
-      <text x="${f ? nx + NW - 8 : 8}" y="${y + 4.5}" font-size="13" text-anchor="${f ? "end" : "start"}" fill="var(--mute)">${coque ? "" : esc(numeroBroche(c, i))}</text>
-      <text x="${f ? nx + 10 : NW - 10}" y="${y + 4.5}" font-size="${(c.noms[i] || "").length > 9 ? 11.5 : 14}" font-weight="600" text-anchor="${f ? "start" : "end"}" fill="var(--ink)">${coque ? "Coque" : esc((c.noms[i] || "").slice(0, 12))}</text>`;
+      <text x="${X(BOUT + 7)}" y="${y + 4.5}" font-size="13" text-anchor="${debut}" fill="${nu ? "var(--mute)" : encre}" fill-opacity="${nu ? 1 : 0.78}">${coque ? "" : esc(numeroBroche(c, i))}</text>
+      <text x="${X(LARGEUR - 28)}" y="${y + 4.5}" font-size="${nom.length > 9 ? 11.5 : 14}" font-weight="600" text-anchor="${fin}" fill="${encre}">${esc(nom)}</text>`;
   }
   return s + "</g>";
 }

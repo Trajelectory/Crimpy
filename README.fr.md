@@ -11,7 +11,7 @@
 ## Fonctions
 
 - **81 types de connecteurs illustrés**, avec recherche et favoris :
-  - Dupont, IDC, JST, Molex, Qwiic, Grove
+  - Dupont mâle et femelle, IDC, JST, Molex, Qwiic, Grove
   - XT30/60/90, MR30/60, borniers à vis et débrochables, cosses
   - Alimentation PC (ATX, EPS, PCIe) et ventilateurs
   - Audio (XLR, jacks, RCA, DIN/MIDI), GX12/GX16, M8, M12

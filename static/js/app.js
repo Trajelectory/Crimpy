@@ -6,6 +6,7 @@ import {
   gaineDe,
   liaisonsActives,
   AWG,
+  GENRES,
   esc,
   fr,
   copie,
@@ -304,6 +305,7 @@ $("fichier").onchange = async (e) => {
 // ---------- bibliothèque ----------
 let choix,
   nb,
+  genre = "",
   favoris = new Set();
 function chargerTypes(l) {
   E.types = new Map(l.map((t) => [t.id, t]));
@@ -314,7 +316,7 @@ function chargerTypes(l) {
 }
 const carteType = (t) => {
   const fav = favoris.has(t.id);
-  return `<div class="card"><button class="choix" data-type="${t.id}">${iso(t, Math.min(t.defaut, t.min === t.max ? 99 : 6))}<b>${esc(t.nom)}</b><span>${t.pas && t.style !== "jack" ? `pas ${fr(t.pas, 2)} mm` : t.max > 1 && t.min === t.max ? `${t.max} contacts` : ""}</span></button>
+  return `<div class="card"><button class="choix" data-type="${t.id}">${iso(t, Math.min(t.defaut, t.min === t.max ? 99 : 6))}<b>${esc(t.nom)}</b><span>${t.pas && t.style !== "jack" ? `pas ${fr(t.pas, 2)} mm` : t.max > 1 && t.min === t.max ? `${t.max} contacts` : ""}</span>${t.genres ? "<span>mâle ou femelle</span>" : ""}</button>
     <button class="fav" data-fav="${t.id}" aria-pressed="${fav}" aria-label="${fav ? "Retirer" : "Ajouter"} ${esc(t.nom)} ${fav ? "des" : "aux"} favoris" title="Favori">${fav ? "★" : "☆"}</button></div>`;
 };
 function bibliotheque() {
@@ -323,7 +325,7 @@ function bibliotheque() {
     g = new Map();
   const l = [...E.types.values()].filter(
     (t) =>
-      (!fam || t.famille === fam) && mots.every((m) => sansAccent([t.nom, t.famille, t.mots, t.usage].join(" ")).includes(m)),
+      (!fam || t.famille === fam) && mots.every((m) => sansAccent([t.nom, t.famille, t.mots, t.usage, t.genres ? "male femelle" : ""].join(" ")).includes(m)),
   );
   const fav = l.filter((t) => favoris.has(t.id));
   if (fav.length) g.set("Favoris", fav);
@@ -339,8 +341,9 @@ function bibliotheque() {
 $("famille").onchange = bibliotheque;
 function detail() {
   const t = E.types.get(choix);
-  zone.innerHTML = `<div class="big">${iso(t, nb)}</div><div><h2>${esc(t.nom)}</h2><p>${esc(t.usage)}</p></div><p class="mut grand">${esc(t.aspect)}</p>${t.avert ? `<p class="avert">${esc(t.avert)}</p>` : ""}${t.style === "epi" ? "" : specs(t)}
+  zone.innerHTML = `<div class="big">${iso(t, nb, genre)}</div><div><h2>${esc(t.nom)}</h2><p>${esc(t.usage)}</p></div><p class="mut grand">${esc(t.aspect)}</p>${t.avert ? `<p class="avert">${esc(t.avert)}</p>` : ""}${t.style === "epi" ? "" : specs(t, genre)}
     ${t.min < t.max ? `<div class="step"><button data-nb="-1" aria-label="Moins de broches">−</button><output>${pluriel(nb, "broche")}</output><button data-nb="1" aria-label="Plus de broches">+</button></div>` : ""}
+    ${t.genres ? `<div class="seg" role="group" aria-label="Genre">${Object.entries(GENRES).map(([k, v]) => `<button data-genre="${k}" aria-pressed="${k === genre}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div>` : ""}
     <div class="row">${t.style === "epi" ? "" : "<button data-editer>Modifier</button>"}<button data-x>Fermer</button><button class="pri" data-placer>Placer sur le plan</button></div>`;
 }
 const majTypes = (l) => {
@@ -366,6 +369,7 @@ $("cards").onclick = async (e) => {
   if (!b) return;
   choix = b.dataset.type;
   nb = E.types.get(choix).defaut;
+  genre = E.types.get(choix).genre || "M";
   detail();
   dlg.showModal();
 };
@@ -381,7 +385,11 @@ dlg.addEventListener("click", async (e) => {
   else if ("editer" in d) ouvrirEditeur(dlg, zone, E.types.get(choix), majTypes);
   else if ("placer" in d) {
     dlg.close();
-    placer(E.types.get(choix), nb);
+    placer(E.types.get(choix), nb, genre);
+  } else if (d.genre) {
+    genre = d.genre;
+    detail();
+    zone.querySelector(`[data-genre="${genre}"]`).focus();
   } else if (d.nb) {
     const t = E.types.get(choix);
     nb = Math.max(t.min, Math.min(t.max, nb + d.nb * t.rangees));
@@ -406,7 +414,7 @@ dlg.addEventListener("click", async (e) => {
 });
 
 // ---------- modifications du câble ----------
-function placer(t, n) {
+function placer(t, n, genre) {
   const S = E.S,
     epi = t.style === "epi",
     reels = S.connecteurs.filter((c) => !estEpissure(c)),
@@ -439,7 +447,7 @@ function placer(t, n) {
       y: arr(y),
       flip,
       noms: nomsParDefaut(t, n),
-      genre: t.genres ? t.genre : "",
+      genre: t.genres ? genre : "",
       coque: t.coque,
       compact: false,
     };

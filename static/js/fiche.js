@@ -41,9 +41,10 @@ export function nomenclature() {
   for (const c of E.S.connecteurs) {
     const t = typeDe(c);
     if (t.style === "nu") continue;
+    const refs = !t.genres || genreDe(c) === t.genre; // les références du catalogue sont celles du genre par défaut
     ajouter(
       estEpissure(c) ? "Épissure, manchon et gaine thermo" : `${nomType(c)}${t.max > 1 ? `, ${pluriel(c.n, "point")}` : ""}`,
-      refBoitier(t, c.n),
+      refs ? refBoitier(t, c.n) : "",
       1,
     );
     if (!SERTI.test(t.style)) continue;
@@ -55,7 +56,7 @@ export function nomenclature() {
         [f.vers, f.versB],
       ])
         if (id === c.id && f.couleur !== "SH") broches.set(i, Math.min(broches.get(i) ?? 99, f.awg));
-    for (const awg of broches.values()) ajouter(`Contact à sertir ${t.nom}`, contactPour(t, awg), 1);
+    for (const awg of broches.values()) ajouter(`Contact à sertir ${nomType(c)}`, refs ? contactPour(t, awg) : "", 1);
   }
   for (const k of cles()) {
     const g = liaison(k);

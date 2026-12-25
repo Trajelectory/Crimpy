@@ -24,7 +24,7 @@ import wireviz_io
 # Sous Windows, le registre associe parfois .js à text/plain : le navigateur refuse alors les modules.
 mimetypes.add_type("text/javascript", ".js")
 
-VERSION = "1.0.0"
+VERSION = "1.2.0"
 BASE = Path(__file__).resolve().parent
 EXE = getattr(sys, "frozen", False)  # vrai dans Crimpy.exe : BASE est alors un dossier temporaire
 COULEURS = {"BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ", "SH"}  # SH : tresse de blindage

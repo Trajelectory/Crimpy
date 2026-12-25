@@ -73,7 +73,7 @@ function outline(t, W, H) {
   if (t.style === "jack") return `M0 22a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z`;
   return `M0 0H${W}V${H}H0Z`;
 }
-function front(t, n, g) {
+function front(t, n, g, genre) {
   const { W, H, P } = g,
     e = shade(t.couleur, -0.35),
     dk = lum(t.couleur) < 90,
@@ -94,14 +94,29 @@ function front(t, n, g) {
       ([x], i) =>
         `${i ? `<path d="M${x - U / 2} 0V${H}" stroke="${e}"/>` : ""}<circle cx="${x}" cy="11" r="7" fill="#cfd4d8" stroke="#6f767c"/><path d="M${x - 4.5} 14.5L${x + 4.5} 7.5" stroke="#5a6167" stroke-width="2"/>`,
     ).join("");
+  if (t.style === "jack" && genre === "M")
+    return s + `<circle cx="22" cy="22" r="12" fill="#c3c9ce" stroke="#737a80"/><circle cx="22" cy="22" r="5" fill="#0c0d0e" stroke="${me}" stroke-width="2"/>`;
   if (t.style === "jack")
     return (
       s +
       `<circle cx="22" cy="22" r="13" fill="#0c0d0e" stroke="#8c9399" stroke-width="2"/><circle cx="22" cy="22" r="4" fill="${me}"/>`
     );
+  const collerette = genre === "M" && t.genres && /^(jst|mf|idc|xt)$/.test(t.style);
+  if (collerette)
+    // Mâle : une cuvette, avec les broches au fond
+    return (
+      s +
+      `<path d="${outline(t, W, H)}" transform="translate(${W * 0.04} ${H * 0.1}) scale(.92 .8)" fill="${shade(t.couleur, dk ? -0.55 : -0.72)}"/>` +
+      P.map(([x, y]) =>
+        t.style === "xt"
+          ? `<circle cx="${x}" cy="${y}" r="6.5" fill="${me}" stroke="#6d541b"/><circle cx="${x - 1.5}" cy="${y - 1.5}" r="2.4" fill="#f0d998"/>`
+          : `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1" fill="${me}" stroke="#6d541b"/><path d="M${x - 2.5} ${y - 2}h5" stroke="#f0d998" stroke-width="1.4"/>`,
+      ).join("")
+    );
   s += P.map(([x, y], i) => {
     if (t.style === "xt")
       return `<circle cx="${x}" cy="${y}" r="9" fill="${shade(t.couleur, -0.3)}"/><circle cx="${x}" cy="${y}" r="6.5" fill="${me}" stroke="#8a6d25"/><circle cx="${x}" cy="${y}" r="3" fill="#5f4a18"/>`;
+    if (t.style === "db9" && genre === "F") return `<circle cx="${x}" cy="${y}" r="4" fill="#0c0d0e" stroke="${me}" stroke-width="1.6"/>`;
     if (t.style === "db9") return `<circle cx="${x}" cy="${y}" r="3.6" fill="${me}" stroke="#1d2c45"/>`;
     if (t.style === "bor")
       return `<rect x="${x - 7}" y="24" width="14" height="13" rx="1" fill="#10331f"/><rect x="${x - 5}" y="33" width="10" height="3" fill="#cfd4d8"/>`;
@@ -109,6 +124,8 @@ function front(t, n, g) {
       const b = i % 3 === 1 ? 0 : 4;
       return `<path d="M${x - 8 + b} ${y - 8}H${x + 8 - b}L${x + 8} ${y - 8 + b}V${y + 8}H${x - 8}V${y - 8 + b}Z" fill="${hole}"/><circle cx="${x}" cy="${y}" r="3.6" fill="${me}"/>`;
     }
+    if (t.style === "dup" && genre === "M")
+      return `<rect x="${x - U / 2}" y="${y - U / 2}" width="${U}" height="${U}" fill="none" stroke="#5a6066" stroke-width=".8"/><rect x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1" fill="${shade(me, 0.25)}" stroke="#7d6120"/>`;
     if (t.style === "dup")
       return `<rect x="${x - U / 2}" y="${y - U / 2}" width="${U}" height="${U}" fill="none" stroke="#5a6066" stroke-width=".8"/><rect x="${x - 6}" y="${y - 6}" width="12" height="12" fill="#0c0d0e"/><rect x="${x - 3.5}" y="${y - 3.5}" width="7" height="7" fill="${me}"/>`;
     if (t.style === "idc")
@@ -198,7 +215,7 @@ function isoForme(t, n, genre) {
   return `<svg viewBox="-12 -74 ${W + 66} ${H + 88}" aria-hidden="true">${s}</svg>`;
 }
 // Fiche jack, RCA ou banane, vue de côté
-function fiche(t, etiquettes) {
+function fiche(t, etiquettes, genre = "M") {
   const l = FICHES[t.dispo],
     gros = t.id?.startsWith("jack635"),
     h = t.dispo === "rca" ? 26 : t.dispo === "banane" ? 15 : gros ? 22 : 15,
@@ -209,6 +226,8 @@ function fiche(t, etiquettes) {
     cable(`M-20 ${y}H20`, 11) +
     `<path d="M14 ${y - 9}L30 ${y - 17}H92V${y + 17}H30L14 ${y + 9}Z" fill="${t.couleur}" stroke="${shade(t.couleur, lum(t.couleur) < 90 ? 0.35 : -0.35)}"/><path d="M36 ${y - 12}H86" stroke="${shade(t.couleur, 0.35)}" stroke-width="2.4" stroke-linecap="round"/><rect x="92" y="${y - h / 2 - 3}" width="8" height="${h + 6}" fill="#aeb5ba" stroke="#737a80"/>`;
   let x = [];
+  if (genre === "F")
+    return `<svg viewBox="-18 10 222 84" aria-hidden="true">${s}<rect x="100" y="${y - 17}" width="46" height="34" rx="3" fill="#c3c9ce" stroke="#737a80"/><ellipse cx="146" cy="${y}" rx="7" ry="17" fill="#aeb5ba" stroke="#737a80"/><ellipse cx="146" cy="${y}" rx="3.6" ry="${h / 2}" fill="#0c0d0e"/></svg>`;
   if (t.dispo === "rca") {
     s += `<rect x="100" y="${y - 13}" width="34" height="26" rx="2" fill="${or}" stroke="${bo}"/><path d="M106 ${y - 13}v26M116 ${y - 13}v26" stroke="${bo}"/><rect x="134" y="${y - 4}" width="28" height="8" rx="4" fill="${or}" stroke="${bo}"/>`;
     x = [150, 116];
@@ -250,14 +269,15 @@ function cosse(t, genre) {
 }
 export function iso(t, n, genre = t.genre) {
   if (t.style === "forme") return isoForme(t, n, genre);
-  if (t.style === "fiche") return fiche(t, false);
+  if (t.style === "fiche") return fiche(t, false, genre);
   if (t.style === "cosse") return cosse(t, genre);
   if (t.style === "epi") return isoEpissure(); // vue 3/4 avec les fils
   const g = geo(t, n),
     { W, H, P } = g,
     d = t.style === "xt" || t.style === "mf" ? 20 : 15,
     wh = 34,
-    cx = W / 2 + d;
+    cx = W / 2 + d,
+    broches = t.style === "dup" && genre === "M" ? 16 : 0;
   let s = "";
   P.forEach(([x], i) => {
     const k =
@@ -284,12 +304,23 @@ export function iso(t, n, genre = t.genre) {
     } else
       for (let k = d; k > 0; k -= 0.8)
         s += `<path d="${o}" transform="translate(${k} ${-k})" fill="${shade(t.style === "db9" ? "#9aa1a7" : t.couleur, -0.22)}"/>`;
-    s += front(t, n, g);
+    s += front(t, n, g, genre);
+    if (broches)
+      // Les broches mâles sortent vers l'avant, rangée du fond d'abord
+      s += [...P]
+        .sort((a, b) => a[1] - b[1] || b[0] - a[0])
+        .map(([x, y]) => {
+          const b = `x="${x - 3}" y="${y - 3}" width="6" height="6"`;
+          let v = "";
+          for (let k = 0; k < broches; k += 0.8) v += `<rect ${b} transform="translate(${-k} ${k})" fill="${k < 1 ? "#6d541b" : "#a9863a"}"/>`;
+          return `${v}<rect ${b} transform="translate(${-broches} ${broches})" fill="#ecd08a" stroke="#7d6120" stroke-width=".7"/>`;
+        })
+        .join("");
   }
-  const x0 = -10,
+  const x0 = -10 - broches,
     y0 = -d - wh - 2,
-    w = W + d + 30,
-    h = H + d + wh + (t.style === "nu" ? 18 : 8);
+    w = W + d + 30 + broches,
+    h = H + d + wh + (t.style === "nu" ? 18 : 8) + broches;
   return `<svg viewBox="${x0} ${y0} ${w} ${h}" aria-hidden="true">${s}</svg>`;
 }
 
@@ -331,5 +362,5 @@ export function face(t, n, coteContact = false, genre = t.genre) {
           const enHaut = t.rangees === 2 && y < H / 2;
           return `<text x="${x}" y="${enHaut ? -9 : H + 15}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${t.style === "xt" && n === 2 ? ["+", "−"][i] : t.etiq?.[i] || i + 1}</text>`;
         }).join("");
-  return `<svg viewBox="-10 -24 ${W + 20} ${H + 46}" role="img" aria-label="Face du connecteur, ${n} broches"><g ${miroir ? `transform="translate(${W} 0) scale(-1 1)"` : ""}>${front(t, n, g)}</g>${num}</svg>`;
+  return `<svg viewBox="-10 -24 ${W + 20} ${H + 46}" role="img" aria-label="Face du connecteur, ${n} broches"><g ${miroir ? `transform="translate(${W} 0) scale(-1 1)"` : ""}>${front(t, n, g, genre)}</g>${num}</svg>`;
 }

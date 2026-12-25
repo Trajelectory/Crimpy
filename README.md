@@ -11,7 +11,7 @@ Visual editor for custom cables and wiring harnesses: illustrated connectors, dr
 ## Features
 
 - **81 illustrated connector types**, searchable, with favourites:
-  - Dupont, IDC, JST, Molex, Qwiic, Grove
+  - Dupont (male and female), IDC, JST, Molex, Qwiic, Grove
   - XT30/60/90, MR30/60, screw and pluggable terminals, crimp lugs
   - PC power (ATX, EPS, PCIe) and fans
   - Audio (XLR, jacks, RCA, DIN/MIDI), GX12/GX16, M8, M12
