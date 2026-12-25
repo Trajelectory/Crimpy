@@ -973,6 +973,16 @@ new ResizeObserver(() => {
   if (E.page === "plan" && E.S && !E.vueLibre) ajuster();
 }).observe($("stage"));
 
+// ---------- quitter ----------
+$("quitter")?.addEventListener("click", async () => {
+  try {
+    await api.quitter();
+  } catch (e) {
+    return message("Arrêt impossible", e.message);
+  }
+  document.body.innerHTML = '<p class="fin">Crimpy est arrêté. Tu peux fermer cet onglet.</p>';
+});
+
 // ---------- démarrage ----------
 try {
   favoris = new Set(await api.favoris());

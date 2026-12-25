@@ -3,6 +3,10 @@ __pycache__/
 .venv/
 *.tmp
 
+# Fabrication de l'exe
+build/
+dist/
+
 # Données personnelles
 cables/
 data/mes_connecteurs.json

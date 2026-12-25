@@ -1,3 +1,5 @@
+<img src="docs/icone.png" alt="" width="112">
+
 # Crimpy
 
 Visual editor for custom cables and wiring harnesses: illustrated connectors, drag-to-wire, error checks and printable build sheets.
@@ -30,11 +32,13 @@ Visual editor for custom cables and wiring harnesses: illustrated connectors, dr
 
 ## Install
 
-You need Python 3.10 or later.
+**Windows**: download `Crimpy.exe` from the [latest release](../../releases/latest) and run it. No Python needed. Crimpy opens in your browser; click **Quitter** on the home page to stop it. The exe is not signed, so Windows may show a SmartScreen warning the first time: choose "More info", then "Run anyway".
 
-**Windows**: double-click `lancer.bat`. The first run installs Flask and PyYAML in `%LOCALAPPDATA%\Crimpy`.
+Your cables are saved in `Documents\Crimpy`, or next to the exe if there is a `cables` folder there.
 
-**Linux and macOS**:
+**Windows, from source**: with Python 3.10 or later, double-click `lancer.bat`. The first run installs Flask and PyYAML in `%LOCALAPPDATA%\Crimpy`. `fabriquer-exe.bat` builds the exe.
+
+**Linux and macOS**, with Python 3.10 or later:
 
 ```sh
 python3 -m venv .venv

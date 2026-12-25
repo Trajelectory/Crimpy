@@ -1,3 +1,5 @@
+<img src="docs/icone.png" alt="" width="112">
+
 # Crimpy
 
 Éditeur visuel de câbles et faisceaux sur mesure : connecteurs illustrés, câblage à la souris, contrôle d'erreurs et fiche d'atelier.
@@ -30,11 +32,13 @@
 
 ## Installation
 
-Il faut Python 3.10 ou plus.
+**Windows** : télécharge `Crimpy.exe` dans la [dernière version](../../releases/latest) et lance-le. Pas besoin de Python. Crimpy s'ouvre dans le navigateur ; clique sur **Quitter** sur la page d'accueil pour l'arrêter. L'exe n'est pas signé, Windows peut donc afficher un avertissement SmartScreen la première fois : « Informations complémentaires », puis « Exécuter quand même ».
 
-**Windows** : double-clic sur `lancer.bat`. La première fois, il installe Flask et PyYAML dans `%LOCALAPPDATA%\Crimpy`.
+Tes câbles sont enregistrés dans `Documents\Crimpy`, ou à côté de l'exe s'il y a déjà un dossier `cables`.
 
-**Linux et macOS** :
+**Windows, depuis le code source** : avec Python 3.10 ou plus, double-clic sur `lancer.bat`. La première fois, il installe Flask et PyYAML dans `%LOCALAPPDATA%\Crimpy`. `fabriquer-exe.bat` fabrique l'exe.
+
+**Linux et macOS**, avec Python 3.10 ou plus :
 
 ```sh
 python3 -m venv .venv

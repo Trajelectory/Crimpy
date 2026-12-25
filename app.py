@@ -2,13 +2,17 @@
 
 Un câble = un fichier JSON dans cables/. Pas de base de données.
 Lancement : python app.py   puis http://127.0.0.1:5080
+Exécutable : pyinstaller crimpy.spec
 """
 import json
 import mimetypes
 import os
 import re
+import socket
+import sys
 import threading
 import unicodedata
+import urllib.request
 import webbrowser
 from datetime import datetime
 from pathlib import Path
@@ -20,7 +24,9 @@ import wireviz_io
 # Sous Windows, le registre associe parfois .js à text/plain : le navigateur refuse alors les modules.
 mimetypes.add_type("text/javascript", ".js")
 
+VERSION = "1.0.0"
 BASE = Path(__file__).resolve().parent
+EXE = getattr(sys, "frozen", False)  # vrai dans Crimpy.exe : BASE est alors un dossier temporaire
 COULEURS = {"BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ", "SH"}  # SH : tresse de blindage
 GAINES = {"none", "tress", "thermo", "nappe"}
 STYLES = {"dup", "jst", "mf", "idc", "xt", "bor", "jack", "db9", "nu", "epi", "forme", "fiche", "cosse"}
@@ -195,12 +201,25 @@ def valider_type(t):
 
 
 # ---------- application ----------
-def creer_app(dossier=None):
+def dossier_donnees():
+    """Où vivent les câbles : à côté du code, ou pour l'exe à côté de lui s'il y a déjà un dossier cables, sinon Documents."""
+    if os.environ.get("CRIMPY_DOSSIER"):
+        return Path(os.environ["CRIMPY_DOSSIER"])
+    if not EXE:
+        return BASE
+    voisin = Path(sys.executable).resolve().parent
+    if (voisin / "cables").is_dir():
+        return voisin
+    documents = Path.home() / "Documents"
+    return (documents if documents.is_dir() else Path.home()) / "Crimpy"
+
+
+def creer_app(dossier=None, quitter=None):
     app = Flask(__name__)
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
     app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
     app.json.sort_keys = False
-    racine = Path(dossier or os.environ.get("CRIMPY_DOSSIER") or BASE)
+    racine = Path(dossier or dossier_donnees())
     cables = racine / "cables"
     perso = racine / "data" / "mes_connecteurs.json"
     favoris = racine / "data" / "favoris.json"
@@ -245,7 +264,23 @@ def creer_app(dossier=None):
 
     @app.get("/")
     def accueil():
-        return render_template("index.html")
+        return render_template("index.html", quitter=quitter is not None, version=VERSION, dossier=cables)
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return app.send_static_file("img/crimpy.ico")
+
+    @app.get("/api/version")
+    def version():
+        return jsonify(app="crimpy", version=VERSION)
+
+    @app.post("/api/quitter")
+    def arreter():
+        request.get_json()  # le type JSON obligatoire empêche un autre site d'envoyer cette requête
+        if quitter is None:
+            abort(404)
+        threading.Timer(0.3, quitter).start()
+        return jsonify(ok=True)
 
     @app.get("/api/connecteurs")
     def types_liste():
@@ -345,10 +380,44 @@ def creer_app(dossier=None):
     return app
 
 
-if __name__ == "__main__":
+# ---------- lancement ----------
+def deja_lance(port):
+    """Vrai si un Crimpy répond déjà sur ce port."""
+    try:
+        sans_proxy = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with sans_proxy.open(f"http://127.0.0.1:{port}/api/version", timeout=1) as r:
+            return json.load(r).get("app") == "crimpy"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def port_libre(port):
+    """Le port demandé, ou l'un des suivants s'il est pris par un autre logiciel."""
+    for p in range(port, port + 20):
+        with socket.socket() as s:
+            s.settimeout(0.5)
+            if s.connect_ex(("127.0.0.1", p)) != 0:
+                return p
+    raise SystemExit("Aucun port libre pour Crimpy")
+
+
+def main():
+    if EXE and sys.stdout is None:  # exe sans console : rien où écrire
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
     hote = os.environ.get("CRIMPY_HOTE", "127.0.0.1")
     port = int(os.environ.get("CRIMPY_PORT", "5080"))
-    if not os.environ.get("CRIMPY_SANS_NAVIGATEUR"):
+    navigateur = not os.environ.get("CRIMPY_SANS_NAVIGATEUR")
+    if deja_lance(port):
+        print(f"Crimpy tourne déjà : http://127.0.0.1:{port}")
+        if navigateur:
+            webbrowser.open(f"http://127.0.0.1:{port}")
+        return
+    port = port_libre(port)
+    if navigateur:
         threading.Timer(1, webbrowser.open, [f"http://127.0.0.1:{port}"]).start()
     print(f"Crimpy : http://127.0.0.1:{port}   (Ctrl+C pour arrêter)")
-    creer_app().run(host=hote, port=port, debug=False)
+    creer_app(quitter=lambda: os._exit(0)).run(host=hote, port=port, debug=False, threaded=True)
+
+
+if __name__ == "__main__":
+    main()

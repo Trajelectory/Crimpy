@@ -15,7 +15,7 @@ async function appel(methode, url, corps, extra = {}) {
       ...extra,
     });
   } catch {
-    throw new ErreurApi("Serveur injoignable. La fenêtre de lancement est-elle encore ouverte ?", 0);
+    throw new ErreurApi("Serveur injoignable. Crimpy est-il encore lancé ?", 0);
   }
   const type = r.headers.get("Content-Type") || "",
     d = type.includes("json") ? await r.json() : await r.text();
@@ -35,5 +35,6 @@ export const api = {
   enregistrer: (id, cable, extra) => appel("PUT", c(id), cable, extra),
   supprimer: (id) => appel("DELETE", c(id)),
   importer: (yaml, nom) => appel("POST", "/api/importer", { yaml, nom }),
+  quitter: () => appel("POST", "/api/quitter", {}),
   wireviz: (id) => appel("GET", `${c(id)}/wireviz`),
 };

@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <title>Crimpy</title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='11' height='20' rx='2' fill='%2316191c'/%3E%3Cpath d='M13 11C22 11 20 7 30 7M13 16H30M13 21C22 21 20 25 30 25' fill='none' stroke='%23d5322d' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="alternate icon" href="{{ url_for('static', filename='img/crimpy.ico') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
@@ -19,11 +20,12 @@
     <select id="exporter" aria-label="Exporter"><option value="">Exporter…</option><option value="pdf">PDF ou impression</option><option value="svg">Plan en SVG</option><option value="png">Plan en PNG</option><option value="csv">Coupe et matériel (CSV)</option><option value="yml">YAML WireViz</option><option value="json">Projet (JSON)</option></select>
   </header>
   <main id="accueil">
-    <div class="ent"><h1>Mes câbles</h1><div class="row"><button id="importer">Importer un YAML WireViz</button><button id="neuf" class="pri">Nouveau câble</button></div></div>
+    <div class="ent"><h1><img src="{{ url_for('static', filename='img/icone.svg') }}" alt="Crimpy" width="52" height="52">Mes câbles</h1><div class="row"><button id="importer">Importer un YAML WireViz</button><button id="neuf" class="pri">Nouveau câble</button>{% if quitter %}<button id="quitter">Quitter</button>{% endif %}</div></div>
     <input type="file" id="fichier" accept=".yml,.yaml,.json" hidden>
     <ul id="liste" class="projs"></ul>
     <h2>Partir d'un exemple</h2>
     <ul id="exemples" class="projs"></ul>
+    <p class="mut pied">Crimpy {{ version }}. Tes câbles sont dans {{ dossier }}</p>
   </main>
   <aside id="lib" aria-label="Connecteurs">
     <div class="top"><h2>Connecteurs</h2><input id="q" type="search" placeholder="JST, batterie, LED…" aria-label="Chercher un connecteur"><select id="famille" aria-label="Famille de connecteurs"></select><button id="nouveauType">Créer un type</button></div>
