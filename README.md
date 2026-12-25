@@ -8,11 +8,19 @@ Visual editor for custom cables and wiring harnesses: illustrated connectors, dr
 
 ## Features
 
-- **Illustrated connector library**: Dupont, IDC, JST (SH, GH, ZH, PH, XH, VH, SM), Qwiic, Molex (KK 254, Micro-Fit, Mini-Fit Jr), XT30/XT60, screw terminals, DC jack, DB9, bare wires. Add or edit your own types.
+- **81 illustrated connector types**, searchable, with favourites:
+  - Dupont, IDC, JST, Molex, Qwiic, Grove
+  - XT30/60/90, MR30/60, screw and pluggable terminals, crimp lugs
+  - PC power (ATX, EPS, PCIe) and fans
+  - Audio (XLR, jacks, RCA, DIN/MIDI), GX12/GX16, M8, M12
+  - USB (A, B, Mini, Micro, C), VGA, SCART, S-Video, RJ45, Sub-D
+  - HDMI, DisplayPort, DVI and USB 3, as pinout references only
+- **Your own types**: create one, or edit any of those supplied.
+- **Male and female** versions, with mirrored numbering.
 - **Drag-to-wire**, or automatic wiring by pin name (TX and RX are crossed) or one-to-one.
 - **Per-wire settings**: colour, stripe, gauge, twisted pair and current, with the voltage drop calculated. Length and sleeving are set per bundle.
-- **Multi-branch harnesses and splices.**
-- **Live checks**: shorts (including through a splice), mismatched voltages, TX on TX, swapped SDA/SCL, wire gauge that doesn't fit the contact, too much current, and more.
+- **Multi-branch harnesses, splices and shield braids**, connected at one end or both.
+- **Live checks**: shorts (including through a splice), mismatched voltages, TX on TX, swapped SDA/SCL, wire gauge that doesn't fit the contact, too much current, swapped or untwisted differential pairs, and more.
 - **Build sheet**: drawing, cut list, bill of materials and numbered connector faces.
 - **Exports**: PDF (through the browser's print dialog), SVG, PNG, CSV, JSON and WireViz YAML. WireViz YAML import too.
 - **Local and offline**: plain JSON files, no account, no database.
@@ -37,9 +45,11 @@ Crimpy opens at http://127.0.0.1:5080.
 
 ## Before you crimp
 
-**The position of pin 1 is not verified for any of the connectors supplied.** Check the datasheet, then set it once in « Modifier ce type » (Edit this type) and tick « Broche 1 vérifiée » (Pin 1 verified). Until then, Crimpy shows a warning. Ratings marked « à confirmer » (to be confirmed) need the same check.
+**The position of pin 1 is not verified for any of the connectors supplied.** Check the datasheet, then set it once in « Modifier ce type » (Edit this type) and tick « Broche 1 vérifiée » (Pin 1 verified). Until then, Crimpy shows a warning. Pinouts marked « standard » were cross-checked online. Ratings marked « à confirmer » (to be confirmed) need the same check.
 
 The checks help you catch mistakes. They don't replace a continuity test.
+
+**High-speed links** (HDMI, DisplayPort, DVI, USB 3) need controlled-impedance cable. Buy those ready-made.
 
 ## Controls
 
@@ -57,8 +67,9 @@ The checks help you catch mistakes. They don't replace a continuity test.
 
 - `cables/`: one JSON file per cable, saved automatically. Deleted cables go to `cables/corbeille/`.
 - `data/mes_connecteurs.json`: the connector types you created or changed.
+- `data/favoris.json`: your favourites.
 
-Git ignores both. To update Crimpy, keep these two and replace everything else.
+Git ignores all three. To update Crimpy, keep these and replace everything else.
 
 ## WireViz
 
@@ -87,6 +98,7 @@ Environment variables:
 | `exemples/` | Sample cables shown on the home page |
 | `static/js/etat.js` | Shared state, constants, undo history |
 | `static/js/illustrations.js` | Connector drawings |
+| `static/js/formes.js` | Standard shapes: outlines and contact positions |
 | `static/js/plan.js` | Geometry and drawing of the plan |
 | `static/js/controles.js` | Checks |
 | `static/js/panneaux.js` | Right-hand panel |

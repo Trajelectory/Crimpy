@@ -8,11 +8,19 @@
 
 ## Fonctions
 
-- **Bibliothèque de connecteurs illustrés** : Dupont, IDC, JST (SH, GH, ZH, PH, XH, VH, SM), Qwiic, Molex (KK 254, Micro-Fit, Mini-Fit Jr), XT30/XT60, bornier, jack, DB9, fils nus. Tu peux créer et modifier tes propres types.
+- **81 types de connecteurs illustrés**, avec recherche et favoris :
+  - Dupont, IDC, JST, Molex, Qwiic, Grove
+  - XT30/60/90, MR30/60, borniers à vis et débrochables, cosses
+  - Alimentation PC (ATX, EPS, PCIe) et ventilateurs
+  - Audio (XLR, jacks, RCA, DIN/MIDI), GX12/GX16, M8, M12
+  - USB (A, B, Mini, Micro, C), VGA, Péritel, S-Vidéo, RJ45, Sub-D
+  - HDMI, DisplayPort, DVI et USB 3, en brochage de référence seulement
+- **Tes propres types** : à créer, ou à partir de ceux fournis.
+- **Mâle et femelle**, avec la numérotation en miroir.
 - **Câblage à la souris**, ou automatique par nom de broche (TX et RX croisés) ou 1 pour 1.
 - **Réglages par fil** : couleur, filet, section, paire torsadée et courant, avec la chute de tension calculée. Longueur et gaine se règlent par liaison.
-- **Faisceaux à plusieurs branches et épissures.**
-- **Contrôles en direct** : court-circuit (même à travers une épissure), tensions différentes, TX sur TX, SDA/SCL inversés, section incompatible avec le contact, courant trop élevé, etc.
+- **Faisceaux à plusieurs branches, épissures et tresses de blindage**, reliées à un bout ou aux deux.
+- **Contrôles en direct** : court-circuit (même à travers une épissure), tensions différentes, TX sur TX, SDA/SCL inversés, section incompatible avec le contact, courant trop élevé, paires différentielles inversées ou non torsadées, etc.
 - **Fiche d'atelier** : plan, liste de coupe, matériel et faces de connecteurs numérotées.
 - **Exports** : PDF (par l'impression du navigateur), SVG, PNG, CSV, JSON et YAML WireViz. Import des YAML WireViz.
 - **Local et hors ligne** : de simples fichiers JSON, sans compte ni base de données.
@@ -37,9 +45,11 @@ Crimpy s'ouvre sur http://127.0.0.1:5080.
 
 ## Avant de sertir
 
-**La position de la broche 1 n'est vérifiée pour aucun des connecteurs fournis.** Regarde la datasheet, puis règle-la une fois dans « Modifier ce type » et coche « Broche 1 vérifiée ». D'ici là, Crimpy affiche un avertissement. Même principe pour les valeurs « à confirmer ».
+**La position de la broche 1 n'est vérifiée pour aucun des connecteurs fournis.** Regarde la datasheet, puis règle-la une fois dans « Modifier ce type » et coche « Broche 1 vérifiée ». D'ici là, Crimpy affiche un avertissement. Les brochages marqués « standard » ont été recoupés en ligne. Les valeurs « à confirmer » restent à vérifier.
 
 Les contrôles aident à repérer les erreurs. Ils ne remplacent pas un test de continuité.
+
+**Liaisons rapides** (HDMI, DisplayPort, DVI, USB 3) : il faut du câble à impédance contrôlée. Achète-les tout faits.
 
 ## Souris et clavier
 
@@ -57,8 +67,9 @@ Les contrôles aident à repérer les erreurs. Ils ne remplacent pas un test de 
 
 - `cables/` : un fichier JSON par câble, enregistré automatiquement. Les câbles supprimés vont dans `cables/corbeille/`.
 - `data/mes_connecteurs.json` : les types que tu as créés ou modifiés.
+- `data/favoris.json` : tes favoris.
 
-Git ignore les deux. Pour mettre Crimpy à jour, garde-les et remplace tout le reste.
+Git ignore les trois. Pour mettre Crimpy à jour, garde-les et remplace tout le reste.
 
 ## WireViz
 

@@ -12,6 +12,7 @@ export const COULEURS = {
   WH: ["blanc", "#f6f6f4"],
   PK: ["rose", "#ee92b4"],
   TQ: ["turquoise", "#27b3ad"],
+  SH: ["tresse de blindage", "#b4bac0"],
 };
 // AWG : [section mm², résistance du cuivre en ohm/km à 20 °C]
 export const AWG = {
@@ -29,6 +30,9 @@ export const AWG = {
   32: [0.032, 538],
 };
 export const GAINES = { none: "Aucune", tress: "Gaine tressée", thermo: "Gaine thermo", nappe: "Nappe" };
+
+// Couleurs proposées pour un fil. SH n'est pas une couleur : c'est la tresse de blindage.
+export const TEINTES = Object.entries(COULEURS).filter(([k]) => k !== "SH");
 
 export const E = {
   S: null, // câble ouvert, tel qu'enregistré sur le disque
@@ -71,13 +75,34 @@ const INCONNU = {
   p1: "hg",
   p1_verifie: false,
   datasheet: "",
+  genres: false,
+  genre: "",
+  coque: false,
+  dispo: "",
+  etiq: [],
+  fils: [],
+  avert: "",
+  brochage: false,
 };
 export const typeDe = (c) => E.types.get(c.type) || { ...INCONNU, id: c.type, nom: `${c.type} (inconnu)` };
 export const estEpissure = (c) => typeDe(c).style === "epi";
 export const conn = (id) => E.S.connecteurs.find((c) => c.id === id);
 export const fil = (id) => E.S.fils.find((f) => f.id === id);
-export const nomBroche = (c, i) => c.noms[i] || String(i + 1);
-export const repereBroche = (c, i) => (estEpissure(c) ? c.id : `${c.id}.${i + 1}`);
+// Numéro gravé sur le connecteur : 1, 2, 3… sauf quand la norme en impose un autre (A1, T, C5…)
+export const numero = (c, i) => (i === c.n ? "coque" : typeDe(c).etiq[i] || String(i + 1));
+export const nomBroche = (c, i) => (i === c.n ? "Coque" : c.noms[i] || numero(c, i));
+export const repereBroche = (c, i) => (estEpissure(c) ? c.id : `${c.id}.${numero(c, i)}`);
+export const GENRES = { M: "mâle", F: "femelle" };
+export const genreDe = (c) => (typeDe(c).genres ? c.genre || typeDe(c).genre || "M" : "");
+export const nomType = (c) => typeDe(c).nom + (genreDe(c) ? `, ${GENRES[genreDe(c)]}` : "");
+export const estRelie = (c, i) => E.S.fils.some((f) => (f.de === c.id && f.deB === i) || (f.vers === c.id && f.versB === i));
+// Contacts affichés sur le plan : tous, ou seulement ceux qui servent. La coque porte l'indice n.
+export function visibles(c) {
+  const l = Array.from({ length: c.n + (c.coque ? 1 : 0) }, (_, i) => i);
+  if (!c.compact) return l;
+  const u = l.filter((i) => estRelie(c, i));
+  return u.length ? u : l;
+}
 export const nomCouleur = (f) => COULEURS[f.couleur][0] + (f.filet ? ` / ${COULEURS[f.filet][0]}` : "");
 export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 

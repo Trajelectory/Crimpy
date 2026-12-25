@@ -6,6 +6,8 @@ import {
   GAINES,
   conn,
   typeDe,
+  nomType,
+  genreDe,
   estEpissure,
   repereBroche,
   cles,
@@ -37,7 +39,11 @@ export function nomenclature() {
   for (const c of E.S.connecteurs) {
     const t = typeDe(c);
     if (t.style === "nu") continue;
-    ajouter(estEpissure(c) ? "Épissure, manchon et gaine thermo" : `${t.nom}, ${pluriel(c.n, "point")}`, refBoitier(t, c.n), 1);
+    ajouter(
+      estEpissure(c) ? "Épissure, manchon et gaine thermo" : `${nomType(c)}${t.max > 1 ? `, ${pluriel(c.n, "point")}` : ""}`,
+      refBoitier(t, c.n),
+      1,
+    );
     if (!SERTI.test(t.style)) continue;
     // Un contact par broche utilisée ; s'il reçoit deux fils, le plus gros décide.
     const broches = new Map();
@@ -46,7 +52,7 @@ export function nomenclature() {
         [f.de, f.deB],
         [f.vers, f.versB],
       ])
-        if (id === c.id) broches.set(i, Math.min(broches.get(i) ?? 99, f.awg));
+        if (id === c.id && f.couleur !== "SH") broches.set(i, Math.min(broches.get(i) ?? 99, f.awg));
     for (const awg of broches.values()) ajouter(`Contact à sertir ${t.nom}`, contactPour(t, awg), 1);
   }
   for (const k of cles()) {
@@ -54,7 +60,7 @@ export function nomenclature() {
     if (g.gaine !== "none") ajouter(`${GAINES[g.gaine]}, ${k.replace("|", " vers ")}`, "", g.longueur, " cm");
   }
   for (const f of E.S.fils) {
-    const k = `AWG ${f.awg} ${nomCouleur(f)}`;
+    const k = f.couleur === "SH" ? "Tresse de blindage" : `AWG ${f.awg} ${nomCouleur(f)}`;
     fil.set(k, (fil.get(k) || 0) + longueurCoupe(f));
   }
   return { materiel: [...lignes.values()], fil: [...fil] };
@@ -65,7 +71,7 @@ export function fiche() {
     pb = controler(),
     n = nomenclature(),
     paires = S.fils.some((f) => f.paire),
-    aVoir = S.connecteurs.filter((c) => !["nu", "epi"].includes(typeDe(c).style));
+    aVoir = S.connecteurs.filter((c) => !["nu", "epi", "cosse"].includes(typeDe(c).style));
   const bout = (id, i) => `<b>${repereBroche(conn(id), i)}</b> ${esc(conn(id).noms[i])}`;
   return `<article class="a4">
   <div class="tt"><div><h1>${esc(S.nom || "Sans nom")}</h1><span class="mut">Fiche d'atelier</span></div>
@@ -80,7 +86,7 @@ export function fiche() {
         f,
         i,
       ) => `<tr><td>${i + 1}<td>${bout(f.de, f.deB)}<td>${bout(f.vers, f.versB)}<td><span class="chip" style="background:${COULEURS[f.couleur][1]}"></span>${nomCouleur(f)}
-    <td>AWG ${f.awg}, ${fr(AWG[f.awg][0], 2)} mm²${paires ? `<td>${esc(f.paire)}` : ""}<td>${fr(longueurCoupe(f))} cm<td>☐</tr>`,
+    <td>${f.couleur === "SH" ? (f.coupe ? `coupée côté ${f[f.coupe]}` : "") : `AWG ${f.awg}, ${fr(AWG[f.awg][0], 2)} mm²`}${paires ? `<td>${esc(f.paire)}` : ""}<td>${fr(longueurCoupe(f))} cm<td>☐</tr>`,
     )
     .join("")}</tbody></table></div>
   <span class="mut">Coupe : longueur finie plus ${fr(S.marge)} mm à chaque bout.${paires ? " Le torsadage raccourcit les fils : prévois un peu plus." : ""}</span></section>
@@ -91,7 +97,7 @@ export function fiche() {
       ? `<section><h2>Connecteurs vus côté fils</h2><div class="faces">${aVoir
           .map((c) => {
             const t = typeDe(c);
-            return `<figure>${face(t, c.n)}<figcaption><b>${c.id}</b> ${esc(t.nom)}${t.p1_verifie ? "" : '<br><span class="w">Broche 1 non vérifiée</span>'}</figcaption></figure>`;
+            return `<figure>${face(t, c.n, false, genreDe(c))}<figcaption><b>${c.id}</b> ${esc(nomType(c))}${t.p1_verifie || t.style === "fiche" ? "" : '<br><span class="w">Broche 1 non vérifiée</span>'}</figcaption></figure>`;
           })
           .join("")}</div></section>`
       : ""
@@ -122,8 +128,8 @@ export function csv() {
         repereBroche(b, f.versB),
         q(b.noms[f.versB] || ""),
         nomCouleur(f),
-        f.awg,
-        fr(AWG[f.awg][0], 3),
+        f.couleur === "SH" ? "" : f.awg,
+        f.couleur === "SH" ? "" : fr(AWG[f.awg][0], 3),
         f.paire,
         fr(longueurCoupe(f), 2),
       ].join(";"),

@@ -1,0 +1,89 @@
+{
+ "format": 1,
+ "rev": 1,
+ "nom": "Micro symétrique, XLR vers jack",
+ "notes": "",
+ "marge": 5,
+ "awg": 24,
+ "connecteurs": [
+  {
+   "id": "J1",
+   "type": "xlr3",
+   "n": 3,
+   "x": 0,
+   "y": 0,
+   "flip": false,
+   "noms": [
+    "BLIND",
+    "CHAUD+",
+    "FROID-"
+   ],
+   "genre": "F",
+   "coque": false,
+   "compact": false
+  },
+  {
+   "id": "J2",
+   "type": "jack635s",
+   "n": 3,
+   "x": 560,
+   "y": 0,
+   "flip": true,
+   "noms": [
+    "CHAUD+",
+    "FROID-",
+    "BLIND"
+   ],
+   "genre": "",
+   "coque": false,
+   "compact": false
+  }
+ ],
+ "fils": [
+  {
+   "id": "f1",
+   "de": "J1",
+   "deB": 0,
+   "vers": "J2",
+   "versB": 2,
+   "filet": "",
+   "couleur": "SH",
+   "awg": 24,
+   "courant": 0,
+   "paire": "",
+   "coupe": ""
+  },
+  {
+   "id": "f2",
+   "de": "J1",
+   "deB": 1,
+   "vers": "J2",
+   "versB": 0,
+   "filet": "",
+   "couleur": "RD",
+   "awg": 24,
+   "courant": 0,
+   "paire": "A",
+   "coupe": ""
+  },
+  {
+   "id": "f3",
+   "de": "J1",
+   "deB": 2,
+   "vers": "J2",
+   "versB": 1,
+   "filet": "",
+   "couleur": "WH",
+   "awg": 24,
+   "courant": 0,
+   "paire": "A",
+   "coupe": ""
+  }
+ ],
+ "liaisons": {
+  "J1|J2": {
+   "longueur": 300,
+   "gaine": "none"
+  }
+ }
+}

@@ -1,7 +1,10 @@
 // Contenu du panneau de droite : câble, fil ou connecteur sélectionné, et résultat des contrôles.
 import {
   E,
-  COULEURS,
+  TEINTES,
+  GENRES,
+  genreDe,
+  numero,
   AWG,
   GAINES,
   conn,
@@ -48,32 +51,37 @@ export function specs(t) {
   if (t.boitier) l.push(["Boîtier", esc(t.boitier)]);
   for (const c of t.contacts) l.push([`Contact AWG ${c.awg[0]} à ${c.awg[1]}`, esc(c.ref)]);
   return `<dl class="kv">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}
-    <dt>Valeurs</dt><dd class="${t.verifie ? "o" : "w"}">${t.verifie ? "vérifiées" : "à confirmer"}</dd></dl>
+    ${t.brochage ? '<dt>Brochage</dt><dd class="o">standard, recoupé en ligne</dd>' : ""}<dt>Valeurs</dt><dd class="${t.verifie ? "o" : "w"}">${t.verifie ? "vérifiées" : "à confirmer"}</dd></dl>
     ${t.datasheet ? `<a href="${esc(t.datasheet)}" target="_blank" rel="noopener">Ouvrir la datasheet</a>` : ""}`;
 }
 
 function panneauFil(f) {
   const a = conn(f.de),
     b = conn(f.vers);
-  return `<div><h2>Fil ${E.S.fils.indexOf(f) + 1}</h2><span class="mut">${repereBroche(a, f.deB)} ${esc(a.noms[f.deB])} vers ${repereBroche(b, f.versB)} ${esc(b.noms[f.versB])}</span></div>
-  <div class="f"><span class="mut">Couleur</span><div class="sw">${Object.entries(COULEURS)
-    .map(
-      ([k, [n, c]]) =>
-        `<button data-couleur="${k}" style="background:${c};color:${inkOn(c)}" aria-label="${n}" title="${n}" aria-pressed="${f.couleur === k}">${k}</button>`,
-    )
-    .join("")}</div></div>
+  return `<div><h2>${f.couleur === "SH" ? "Tresse de blindage" : `Fil ${E.S.fils.indexOf(f) + 1}`}</h2><span class="mut">${repereBroche(a, f.deB)} ${esc(a.noms[f.deB])} vers ${repereBroche(b, f.versB)} ${esc(b.noms[f.versB])}</span></div>
+  <div class="f"><span class="mut">Couleur</span><div class="sw">${TEINTES.map(
+    ([k, [n, c]]) =>
+      `<button data-couleur="${k}" style="background:${c};color:${inkOn(c)}" aria-label="${n}" title="${n}" aria-pressed="${f.couleur === k}">${k}</button>`,
+  ).join("")}</div><button data-couleur="SH" class="tresse" aria-pressed="${f.couleur === "SH"}">Tresse de blindage</button></div>
+  ${
+    f.couleur === "SH"
+      ? `<label class="f">Reliée<select data-fil="coupe">${options(
+          [
+            ["", "Aux deux bouts"],
+            ["vers", `Seulement côté ${f.de}`],
+            ["de", `Seulement côté ${f.vers}`],
+          ],
+          f.coupe,
+        )}</select></label>${blocLiaison(cleLiaison(f))}<button data-act="supprimer">Supprimer la tresse</button>`
+      : `
   <div class="two"><label class="f">Filet<select data-fil="filet">${options(
-    [
-      ["", "Aucun"],
-      ...Object.entries(COULEURS)
-        .filter(([k]) => k !== f.couleur)
-        .map(([k, v]) => [k, v[0]]),
-    ],
+    [["", "Aucun"], ...TEINTES.filter(([k]) => k !== f.couleur).map(([k, v]) => [k, v[0]])],
     f.filet,
   )}</select></label>
   <label class="f">Paire torsadée<select data-fil="paire">${options([["", "Non"], ..."ABCDEFGH".split("").map((p) => [p, `Paire ${p}`])], f.paire)}</select></label></div>
   <div class="two"><label class="f">Section<select data-fil="awg">${sections(f.awg)}</select></label><label class="f">Courant (A)<input type="number" min="0" max="1000" step="0.1" data-fil="courant" value="${f.courant}"></label></div>
-  <dl class="kv" id="calc"></dl>${blocLiaison(cleLiaison(f))}<button data-act="supprimer">Supprimer le fil</button>`;
+  <dl class="kv" id="calc"></dl>${blocLiaison(cleLiaison(f))}<button data-act="supprimer">Supprimer le fil</button>`
+  }`;
 }
 
 function panneauConnecteur(c) {
@@ -82,15 +90,21 @@ function panneauConnecteur(c) {
   if (estEpissure(c))
     return `<div><h2>${c.id}, ${esc(t.nom)}</h2><span class="mut">${esc(t.usage)}</span></div>${repere}<button data-act="supprimer">Supprimer ${c.id}</button>`;
   return `<div><h2>${c.id}, ${esc(t.nom)}</h2><span class="mut">${esc(t.usage)}</span></div>
+  ${t.avert ? `<p class="avert">${esc(t.avert)}</p>` : ""}
+  ${t.genres ? `<label class="f">Genre<select data-conn="genre">${options(Object.entries(GENRES), genreDe(c))}</select></label>` : ""}
   ${
-    t.style === "nu"
+    t.style === "nu" || t.style === "cosse"
       ? ""
-      : `<div class="face">${face(t, c.n, E.contact)}</div>
+      : t.style === "fiche"
+        ? `<div class="face">${face(t, c.n, false)}</div>`
+        : `<div class="face">${face(t, c.n, E.contact, genreDe(c))}</div>
   <div class="seg"><button data-act="cote-fils" aria-pressed="${!E.contact}">Côté fils</button><button data-act="cote-contact" aria-pressed="${E.contact}">Côté contact</button></div>
   ${t.p1_verifie ? "" : '<span class="mut w">Position de la broche 1 non vérifiée. Contrôle la datasheet, puis règle-la dans « Modifier ce type ».</span>'}`
   }
   ${t.min < t.max ? `<div class="f"><span class="mut">Nombre de broches</span><div class="step"><button data-act="moins" aria-label="Moins de broches">−</button><output>${c.n}</output><button data-act="plus" aria-label="Plus de broches">+</button></div></div>` : ""}
-  <div class="f"><span class="mut">Noms des broches</span><div class="pins">${c.noms.map((n, i) => `<span class="mut">${i + 1}</span><input data-nom="${i}" value="${esc(n)}" maxlength="12" aria-label="Nom broche ${i + 1}">`).join("")}</div></div>
+  ${t.coque ? `<label class="ck"><input type="checkbox" data-conn="coque" ${c.coque ? "checked" : ""}>Coque reliable à la tresse</label>` : ""}
+  ${c.n > 4 ? `<label class="ck"><input type="checkbox" data-conn="compact" ${c.compact ? "checked" : ""}>Masquer les broches libres</label>` : ""}
+  <div class="f"><span class="mut">Noms des broches</span><div class="pins">${c.noms.map((n, i) => `<span class="mut">${esc(numero(c, i))}</span><input data-nom="${i}" value="${esc(n)}" maxlength="12" aria-label="Nom broche ${i + 1}">`).join("")}</div></div>
   <details><summary>Repère et caractéristiques</summary><div class="pile">${repere}${specs(t)}<button data-act="type">Modifier ce type</button></div></details>
   <div class="two"><button data-act="retourner">Retourner</button><button data-act="dupliquer">Dupliquer</button></div><button data-act="supprimer">Supprimer ${c.id}</button>`;
 }
@@ -135,7 +149,7 @@ export function controle() {
   return (
     `<h2>Contrôle${titre ? ` : ${titre}` : ""}</h2>` +
     (p.length
-      ? `<ul>${p.map((x) => `<li><button data-aller="${x.fil}" class="${x.niveau === 2 ? "e" : "w"}">${esc(x.texte)}</button></li>`).join("")}</ul>`
+      ? `<ul>${p.map((x) => `<li><button data-aller="${x.fil || x.conn}" data-quoi="${x.fil ? "fil" : "conn"}" class="${x.niveau === 2 ? "e" : "w"}">${esc(x.texte)}</button></li>`).join("")}</ul>`
       : '<span class="o">Aucune erreur détectée</span>')
   );
 }

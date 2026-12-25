@@ -20,7 +20,14 @@ CODES = {
 MOTIFS = [
     (r"qwiic|stemma", "qw"), (r"jst.*\bsh\b", "sh"), (r"jst.*\bgh\b", "gh"), (r"jst.*\bzh\b", "zh"), (r"jst.*\bph\b", "ph"),
     (r"jst.*\bxh\b", "xh"), (r"jst.*\bvh\b", "vh"), (r"jst.*\bsm\b", "sm"), (r"micro.?fit", "mc"), (r"mini.?fit", "mf"),
-    (r"\bkk\b", "kk"), (r"xt.?30", "xt30"), (r"xt.?60", "xt60"), (r"d-?sub|db-?9|de-?9", "db9"), (r"idc|he.?10", "idc"),
+    (r"\bkk\b", "kk"), (r"xt.?30", "xt30"), (r"xt.?60", "xt60"), (r"usb.*c.*(24|full|complet)", "usbc24"), (r"usb.?c|type.?c", "usbc"),
+    (r"usb.?a.*3|usb.?3.*a\b", "usba3"), (r"usb.?b.*3|usb.?3.*b\b", "usbb3"), (r"usb.*mini|mini.?usb", "usbmini"),
+    (r"usb.*micro|micro.?usb", "usbmicro"), (r"usb.?a", "usba"), (r"usb.?b", "usbb"), (r"hdmi", "hdmi"),
+    (r"displayport.*(cran|sink)", "dpe"), (r"displayport", "dps"), (r"dvi-?i", "dvii"), (r"dvi", "dvid"), (r"scart|p[ée]ritel", "scart"),
+    (r"vga|hd-?15|de-?15", "vga"), (r"(d-?sub|db|da).*25", "db25"), (r"(d-?sub|db|da).*15", "da15"), (r"xlr", "xlr3"),
+    (r"s-?vid[ée]o", "svideo"), (r"midi|din.?5", "din5"), (r"rj-?45.*a\b", "rj45a"), (r"rj-?45|8p8c", "rj45b"), (r"rj-?11", "rj11"),
+    (r"gx.?12", "gx12"), (r"gx.?16", "gx16"), (r"\brca\b|cinch", "rca"), (r"picoblade", "pico"), (r"jst.*\beh\b", "eh"), (r"jst.*\bxa\b", "xa"),
+    (r"d-?sub|db-?9|de-?9", "db9"), (r"idc|he.?10", "idc"),
     (r"dupont", "dup"), (r"ferrule|embout|bare|fils nus|ring", "nu"), (r"splice|[ée]pissure", "epi"), (r"bornier|screw|terminal block", "bor"),
 ]
 
@@ -113,10 +120,14 @@ def importer(texte, nom, catalogue):
                 noter(f"{ref} : type « {texte_court(d.get('type'))} » non reconnu, importé en générique.")
         noms, pins = [str(x) for x in _liste(d.get("pinlabels"))], _liste(d.get("pins"))
         n = 1 if t == "epi" else max(int(d.get("pincount") or 0), len(noms), len(pins), 1)
-        if t == "db9" and n != 9:
-            t = "gen"
+        coque = bool(t != "epi" and noms and noms[-1] == "Coque" and types[t].get("coque"))
+        if coque:  # notre propre export ajoute la coque en dernière broche
+            n, noms = n - 1, noms[:-1]
+        if types[t]["min"] == types[t]["max"] != n:
+            t, coque = "gen", False
         labels[ref] = ([str(p) for p in pins], noms)
-        conns[ref] = {"id": repere(ref), "type": t, "n": min(n, 100), "x": 0, "y": 0, "flip": False,
+        conns[ref] = {"id": repere(ref), "type": t, "n": min(n, 100), "x": 0, "y": 0, "flip": False, "coque": coque,
+                      "genre": "F" if re.search(r"female|femelle", cherche) else "M" if re.search(r"\bmale|m[âa]le", cherche) else "",
                       "noms": [] if t == "epi" else [x[:12] for x in noms]}
         return conns[ref]
 
@@ -134,7 +145,7 @@ def importer(texte, nom, catalogue):
             i = int(v) - 1
         else:
             raise ErreurImport(f"Broche « {v} » introuvable sur {ref}.")
-        c["n"] = max(c["n"], i + 1)
+        c["n"] = max(c["n"], i + 1 - c["coque"])
         if c["n"] > 100:
             raise ErreurImport(f"{ref} : plus de 100 broches.")
         return i
@@ -142,8 +153,7 @@ def importer(texte, nom, catalogue):
     def fil_couleur(cable, brin):
         d = cables.get(modele(cable)) or {}
         if str(brin).lower() == "s":
-            noter("Le blindage est importé comme un fil gris.")
-            return "GY", ""
+            return "SH", ""
         couleurs = _liste(d.get("colors")) or CODES.get(str(d.get("color_code") or "").upper(), "").split()
         etiquettes = [str(x) for x in _liste(d.get("wirelabels"))]
         i = etiquettes.index(str(brin)) if str(brin) in etiquettes else int(brin) - 1 if str(brin).isdigit() else 0
@@ -186,7 +196,7 @@ def importer(texte, nom, catalogue):
                     if v is None or modele(v[0]) in cables:
                         nu = f"{ref}-{cote}"
                         if nu not in conns:
-                            conns[nu] = {"id": repere(nu), "type": "nu", "n": lignes, "x": 0, "y": 0, "flip": False, "noms": []}
+                            conns[nu] = {"id": repere(nu), "type": "nu", "n": lignes, "x": 0, "y": 0, "flip": False, "coque": False, "noms": []}
                             labels[nu] = ([], [])
                             noter(f"{ref} : bout sans connecteur importé en fils nus.")
                         bouts.append((nu, i))
@@ -208,7 +218,7 @@ def importer(texte, nom, catalogue):
                 if not lg:
                     noter(f"{ref} : longueur absente, mise à 30 cm.")
                 liaisons["|".join(sorted((ia, ib), key=cle_tri))] = {
-                    "longueur": round(lg, 2) or 30, "gaine": "tress" if d.get("shield") else "none"}
+                    "longueur": round(lg, 2) or 30, "gaine": "none"}
 
     if not conns:
         raise ErreurImport("Aucun connecteur trouvé.")
@@ -236,28 +246,47 @@ def cle_tri(repere):
     return [(0, int(m), "") if m.isdigit() else (1, 0, m.lower()) for m in re.findall(r"\d+|\D+", repere)]
 
 
-def exporter(cable, noms_types):
+def exporter(cable, types):
     doc = {"connectors": {}, "cables": {}, "connections": []}
+    numeros = {}
     for c in cable["connecteurs"]:
-        d = {"type": noms_types.get(c["type"], c["type"])}
+        t = types.get(c["type"], {"nom": c["type"]})
+        d = {"type": t["nom"]}
+        if t.get("genres"):
+            d["subtype"] = {"M": "mâle", "F": "femelle"}[c["genre"] or t["genre"] or "M"]
+        numeros[c["id"]] = [(t.get("etiq") or [])[i:i + 1] or [i + 1] for i in range(c["n"])]
+        numeros[c["id"]] = [int(x[0]) if str(x[0]).isdigit() else x[0] for x in numeros[c["id"]]] + ["coque"] * c["coque"]
         if c["type"] == "epi":
             d["style"] = "simple"
         else:
-            d["pincount"] = c["n"]
+            d["pins"] = numeros[c["id"]]
             if any(c["noms"]):
-                d["pinlabels"] = [n or str(i + 1) for i, n in enumerate(c["noms"])]
+                d["pinlabels"] = [n or str(p) for n, p in zip(c["noms"], d["pins"])] + ["Coque"] * c["coque"]
         doc["connectors"][c["id"]] = d
     epi = {c["id"] for c in cable["connecteurs"] if c["type"] == "epi"}
     groupes = {}
     for f in cable["fils"]:
         a, b = sorted((f["de"], f["vers"]), key=cle_tri)
-        groupes.setdefault((a, b, f["awg"]), []).append(f)
-    for i, ((a, b, awg), fs) in enumerate(groupes.items(), 1):
+        if f["couleur"] != "SH":
+            groupes.setdefault((a, b, f["awg"]), []).append(f)
+    # WireViz ne connaît qu'une tresse par câble : elle rejoint le premier câble libre entre ces deux connecteurs.
+    for f in cable["fils"]:
+        if f["couleur"] == "SH":
+            a, b = sorted((f["de"], f["vers"]), key=cle_tri)
+            libres = [g for k, g in groupes.items() if k[:2] == (a, b) and all(x["couleur"] != "SH" for x in g)]
+            (libres[0] if libres else groupes.setdefault((a, b, f["awg"], f["id"]), [])).append(f)
+    for i, ((a, b, awg, *_), fs) in enumerate(groupes.items(), 1):
         g = cable["liaisons"].get(f"{a}|{b}") or {"longueur": 30}
         doc["cables"][f"W{i}"] = {"gauge": f"{awg} AWG", "length": g["longueur"] / 100,
-                                  "colors": [f["couleur"] + f["filet"] for f in fs]}
+                                  "colors": [f["couleur"] + f["filet"] for f in fs if f["couleur"] != "SH"]}
+        brins = [j + 1 if f["couleur"] != "SH" else "s" for j, f in enumerate(fs)]
+        if "s" in brins:
+            doc["cables"][f"W{i}"]["shield"] = True
+        if brins == ["s"]:  # WireViz refuse un câble sans aucun fil
+            doc["cables"][f"W{i}"] |= {"colors": ["GY"], "notes": "Tresse seule"}
+            brins = [1]
 
         def bout(r):
-            return r if r in epi else {r: [(f["deB"] if f["de"] == r else f["versB"]) + 1 for f in fs]}
-        doc["connections"].append([bout(a), {f"W{i}": list(range(1, len(fs) + 1))}, bout(b)])
+            return r if r in epi else {r: [numeros[r][f["deB"] if f["de"] == r else f["versB"]] for f in fs]}
+        doc["connections"].append([bout(a), {f"W{i}": brins}, bout(b)])
     return yaml.safe_dump(doc, allow_unicode=True, sort_keys=False)

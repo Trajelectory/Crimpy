@@ -1,6 +1,7 @@
 // Point d'entrée : pages, bibliothèque, souris, clavier, enregistrement.
 import {
   E,
+  AWG,
   esc,
   fr,
   copie,
@@ -22,7 +23,7 @@ import {
 import { iso } from "./illustrations.js";
 import { nature } from "./controles.js";
 import { scene, DEFS, cadre, point, svgPlan, LARGEUR, largeur, hauteur } from "./plan.js";
-import { inspecteur, calculs, controle, specs } from "./panneaux.js";
+import { inspecteur, calculs, controle, specs, options } from "./panneaux.js";
 import { fiche, telecharger, csv, svgAutonome, png } from "./fiche.js";
 import { ouvrirEditeur } from "./editeur-type.js";
 import { api } from "./api.js";
@@ -286,35 +287,44 @@ $("fichier").onchange = async (e) => {
 };
 
 // ---------- bibliothèque ----------
-let choix, nb;
+let choix,
+  nb,
+  favoris = new Set();
 function chargerTypes(l) {
   E.types = new Map(l.map((t) => [t.id, t]));
+  const f = $("famille").value,
+    familles = [...new Set(l.map((t) => t.famille))];
+  $("famille").innerHTML = options([["", "Toutes les familles"], ...familles.map((x) => [x, x])], f);
   bibliotheque();
 }
+const carteType = (t) => {
+  const fav = favoris.has(t.id);
+  return `<div class="card"><button class="choix" data-type="${t.id}">${iso(t, Math.min(t.defaut, t.min === t.max ? 99 : 6))}<b>${esc(t.nom)}</b><span>${t.pas && t.style !== "jack" ? `pas ${fr(t.pas, 2)} mm` : t.max > 1 && t.min === t.max ? `${t.max} contacts` : ""}</span></button>
+    <button class="fav" data-fav="${t.id}" aria-pressed="${fav}" aria-label="${fav ? "Retirer" : "Ajouter"} ${esc(t.nom)} ${fav ? "des" : "aux"} favoris" title="Favori">${fav ? "★" : "☆"}</button></div>`;
+};
 function bibliotheque() {
-  const q = sansAccent($("q").value.trim()),
+  const mots = sansAccent($("q").value.trim()).split(/\s+/),
+    fam = $("famille").value,
     g = new Map();
-  for (const t of E.types.values()) {
-    if (!sansAccent([t.nom, t.famille, t.mots, t.usage].join(" ")).includes(q)) continue;
+  const l = [...E.types.values()].filter(
+    (t) =>
+      (!fam || t.famille === fam) && mots.every((m) => sansAccent([t.nom, t.famille, t.mots, t.usage].join(" ")).includes(m)),
+  );
+  const fav = l.filter((t) => favoris.has(t.id));
+  if (fav.length) g.set("Favoris", fav);
+  for (const t of l) {
+    if (favoris.has(t.id)) continue;
     if (!g.has(t.famille)) g.set(t.famille, []);
     g.get(t.famille).push(t);
   }
   $("cards").innerHTML =
-    [...g]
-      .map(
-        ([f, l]) =>
-          `<h3>${esc(f)}</h3><div class="grid">${l
-            .map(
-              (t) =>
-                `<button class="card" data-type="${t.id}">${iso(t, t.style === "db9" ? 9 : Math.min(t.defaut, 6))}<b>${esc(t.nom)}</b><span>${t.pas ? `pas ${fr(t.pas, 2)} mm` : ""}</span></button>`,
-            )
-            .join("")}</div>`,
-      )
-      .join("") || '<p class="mut">Aucun connecteur trouvé.</p>';
+    [...g].map(([f, x]) => `<h3>${esc(f)}</h3><div class="grid">${x.map(carteType).join("")}</div>`).join("") ||
+    '<p class="mut">Aucun connecteur trouvé. Tu peux le créer avec « Créer un type ».</p>';
 }
+$("famille").onchange = bibliotheque;
 function detail() {
   const t = E.types.get(choix);
-  zone.innerHTML = `<div class="big">${iso(t, nb)}</div><div><h2>${esc(t.nom)}</h2><p>${esc(t.usage)}</p></div><p class="mut grand">${esc(t.aspect)}</p>${t.style === "epi" ? "" : specs(t)}
+  zone.innerHTML = `<div class="big">${iso(t, nb)}</div><div><h2>${esc(t.nom)}</h2><p>${esc(t.usage)}</p></div><p class="mut grand">${esc(t.aspect)}</p>${t.avert ? `<p class="avert">${esc(t.avert)}</p>` : ""}${t.style === "epi" ? "" : specs(t)}
     ${t.min < t.max ? `<div class="step"><button data-nb="-1" aria-label="Moins de broches">−</button><output>${pluriel(nb, "broche")}</output><button data-nb="1" aria-label="Plus de broches">+</button></div>` : ""}
     <div class="row">${t.style === "epi" ? "" : "<button data-editer>Modifier</button>"}<button data-x>Fermer</button><button class="pri" data-placer>Placer sur le plan</button></div>`;
 }
@@ -324,7 +334,19 @@ const majTypes = (l) => {
 };
 $("q").oninput = bibliotheque;
 $("nouveauType").onclick = () => ouvrirEditeur(dlg, zone, null, majTypes);
-$("cards").onclick = (e) => {
+$("cards").onclick = async (e) => {
+  const f = e.target.closest("[data-fav]")?.dataset.fav;
+  if (f) {
+    if (!favoris.delete(f)) favoris.add(f);
+    bibliotheque();
+    $("cards").querySelector(`[data-fav="${f}"]`)?.focus({ preventScroll: true });
+    try {
+      await api.enregistrerFavoris([...favoris]);
+    } catch (x) {
+      info(x.message);
+    }
+    return;
+  }
   const b = e.target.closest("[data-type]");
   if (!b) return;
   choix = b.dataset.type;
@@ -394,26 +416,58 @@ function placer(t, n) {
     y = meme.length ? bas(meme) : reels[0].y;
   }
   const arr = (v) => Math.round(v / 10) * 10,
-    c = { id: nouveauRepere(t), type: t.id, n, x: arr(x), y: arr(y), flip, noms: nomsParDefaut(t, n) };
+    c = {
+      id: nouveauRepere(t),
+      type: t.id,
+      n,
+      x: arr(x),
+      y: arr(y),
+      flip,
+      noms: nomsParDefaut(t, n),
+      genre: t.genres ? t.genre : "",
+      coque: t.coque,
+      compact: false,
+    };
   S.connecteurs.push(c);
   E.sel = { t: "conn", id: c.id };
   change();
   tout();
   ajuster();
 }
+// Couleur, filet et paire prévus par la norme du connecteur (RJ45, USB, ATX…), écrits « WH/OG/A »
+function filNorme(a, i, b, j) {
+  const [couleur, filet = "", paire = ""] = (typeDe(conn(a)).fils[i] || typeDe(conn(b)).fils[j] || "").split("/");
+  return couleur ? { couleur, filet, paire } : null;
+}
 function couleurAuto(a, i, b, j) {
+  if (i === conn(a).n || j === conn(b).n) return { couleur: "SH" };
   const n = [nature(conn(a).noms[i]).t, nature(conn(b).noms[j]).t];
-  if (n.includes("masse")) return "BK";
-  if (n.includes("alim")) return "RD";
+  if (n.includes("masse")) return { couleur: "BK" };
+  if (n.includes("alim")) return { couleur: "RD" };
   // Depuis une épissure, on garde la couleur déjà en place
   for (const id of [a, b])
     if (estEpissure(conn(id))) {
       const f = E.S.fils.find((f) => f.de === id || f.vers === id);
-      if (f) return f.couleur;
+      if (f) return { couleur: f.couleur, filet: f.filet };
     }
   const cle = [a, b].sort(compareReperes).join("|"),
-    prises = E.S.fils.filter((f) => cleLiaison(f) === cle).map((f) => f.couleur);
-  return ["YE", "GN", "BU", "WH", "OG", "VT", "GY", "BN", "PK", "TQ"].find((c) => !prises.includes(c)) || "WH";
+    prises = E.S.fils.filter((f) => cleLiaison(f) === cle).map((f) => `${f.couleur}/${f.filet}`),
+    teintes = ["YE", "GN", "BU", "WH", "OG", "VT", "GY", "BN", "PK", "TQ"];
+  // Dix couleurs unies, puis blanc à filet
+  const libre =
+    [...teintes.map((c) => `${c}/`), ...teintes.filter((c) => c !== "WH").map((c) => `WH/${c}`)].find(
+      (c) => !prises.includes(c),
+    ) || "WH/";
+  const [couleur, filet] = libre.split("/");
+  return { couleur, filet };
+}
+// La section par défaut, ou la plus proche que les deux connecteurs acceptent
+function sectionAuto(a, b) {
+  const [x, y] = [typeDe(conn(a)).awg, typeDe(conn(b)).awg],
+    ok = Object.keys(AWG)
+      .map(Number)
+      .filter((g) => g >= Math.max(x[0], y[0]) && g <= Math.min(x[1], y[1]));
+  return ok.length ? ok.reduce((m, g) => (Math.abs(g - E.S.awg) < Math.abs(m - E.S.awg) ? g : m)) : E.S.awg;
 }
 function relier(a, i, b, j) {
   if (a === b) return "Un fil ne peut pas revenir sur le même connecteur. Passe par une épissure.";
@@ -431,12 +485,14 @@ function relier(a, i, b, j) {
     deB: i,
     vers: b,
     versB: j,
-    couleur: couleurAuto(a, i, b, j),
     filet: "",
-    awg: E.S.awg,
+    ...couleurAuto(a, i, b, j),
+    awg: sectionAuto(a, b),
     courant: 0,
     paire: "",
+    coupe: "",
   };
+  if (f.couleur !== "SH") Object.assign(f, filNorme(a, i, b, j));
   E.S.fils.push(f);
   E.sel = { t: "fil", id: f.id };
   return "";
@@ -446,14 +502,24 @@ function auto(parNom) {
     b = conn($("autoB").value);
   if (a === b) return info("Choisis deux connecteurs différents.");
   const libre = (c, i) => !E.S.fils.some((f) => (f.de === c.id && f.deB === i) || (f.vers === c.id && f.versB === i));
-  const net = (s) => s.trim().toUpperCase().replace(/^\+/, ""),
-    croise = (s) => ({ TX: "RX", RX: "TX", TXD: "RXD", RXD: "TXD" })[s] || s;
+  const net = (s) =>
+      s
+        .trim()
+        .toUpperCase()
+        .replace(/^\+/, "")
+        .replace(/^(GND D\d)\/\d$/, "$1"),
+    echange = { TX: "RX", RX: "TX", IN: "OUT", OUT: "IN" },
+    // TX va sur RX, et une sortie Péritel sur une entrée
+    croise = (s) =>
+      s.replace(/^(SS)?(TX|RX)/, (_, p = "", x) => p + echange[x]).replace(/ (IN|OUT)$/, (_, x) => ` ${echange[x]}`);
   let n = 0;
+  const saute = (c, i) => parNom && /^(NC|DP_PWR)$/.test(c.noms[i] || "");
   for (let i = 0; i < a.n; i++) {
-    if (!libre(a, i)) continue;
+    if (!libre(a, i) || saute(a, i)) continue;
     const j = !parNom ? i : a.noms[i] ? b.noms.findIndex((x, q) => x && libre(b, q) && net(x) === croise(net(a.noms[i]))) : -1;
     if (j >= 0 && j < b.n && libre(b, j) && !relier(a.id, i, b.id, j)) n++;
   }
+  if (n && a.coque && b.coque && libre(a, a.n) && libre(b, b.n) && !relier(a.id, a.n, b.id, b.n)) n++;
   E.sel = null;
   change();
   tout();
@@ -486,9 +552,20 @@ function broches(c, sens) {
   const t = typeDe(c),
     n = Math.max(t.min, Math.min(t.max, c.n + sens * t.rangees));
   if (n === c.n) return;
-  const perdu = (f) => (f.de === c.id && f.deB >= n) || (f.vers === c.id && f.versB >= n),
+  const hors = (i) => i >= n && !(c.coque && i === c.n),
+    perdu = (f) => (f.de === c.id && hors(f.deB)) || (f.vers === c.id && hors(f.versB)),
     k = E.S.fils.filter(perdu).length;
+  // La coque porte l'indice qui suit la dernière broche : ses fils suivent le changement.
+  const surCoque = c.coque
+    ? E.S.fils
+        .flatMap((f) => [
+          [f, "de", "deB"],
+          [f, "vers", "versB"],
+        ])
+        .filter(([f, x, y]) => f[x] === c.id && f[y] === c.n)
+    : [];
   E.S.fils = E.S.fils.filter((f) => !perdu(f));
+  for (const [f, , y] of surCoque) f[y] = n;
   c.n = n;
   c.noms = Array.from({ length: n }, (_, i) => c.noms[i] || "");
   change();
@@ -530,13 +607,15 @@ $("side").addEventListener("click", (e) => {
     d = b?.dataset;
   if (!d) return;
   if (d.aller) {
-    E.sel = { t: "fil", id: d.aller };
+    E.sel = { t: d.quoi, id: d.aller };
     return tout();
   }
   if (d.couleur) {
     const f = fil(E.sel.id);
     f.couleur = d.couleur;
-    if (f.filet === f.couleur) f.filet = "";
+    if (f.filet === f.couleur || f.couleur === "SH") f.filet = "";
+    if (f.couleur === "SH") f.paire = "";
+    else f.coupe = "";
     change();
     tout();
     return $("insp").querySelector(`[data-couleur=${d.couleur}]`).focus();
@@ -596,12 +675,24 @@ $("side").addEventListener("input", (e) => {
         if (x !== t) x.value = v;
       });
   } else if (d.gaine) S.liaisons[d.gaine].gaine = t.value;
+  else if (d.conn) return reglerConn(conn(E.sel.id), d.conn, t);
   else if (d.fil) fil(E.sel.id)[d.fil] = d.fil === "awg" ? +t.value : d.fil === "courant" ? num(0, 1000) : t.value;
   else if (d.cable) S[d.cable] = d.cable === "notes" ? t.value : d.cable === "awg" ? +t.value : num(0, 1000);
   else return;
   tout(true);
 });
 $("side").addEventListener("change", (e) => (e.target.id === "repere" ? renommer(conn(E.sel.id), e.target.value) : change()));
+
+function reglerConn(c, quoi, champ) {
+  if (quoi === "genre") c.genre = champ.value;
+  else c[quoi] = champ.checked;
+  if (quoi === "coque" && !c.coque)
+    E.S.fils = E.S.fils.filter((f) => !(f.de === c.id && f.deB === c.n) && !(f.vers === c.id && f.versB === c.n));
+  change();
+  tout();
+  if (!E.vueLibre) ajuster();
+  $("insp").querySelector(`[data-conn=${quoi}]`)?.focus();
+}
 
 // ---------- barre du haut ----------
 $("name").oninput = (e) => {
@@ -826,6 +917,7 @@ new ResizeObserver(() => {
 
 // ---------- démarrage ----------
 try {
+  favoris = new Set(await api.favoris());
   chargerTypes(await api.types());
   const id = decodeURIComponent(location.hash.slice(1));
   await (id ? ouvrir(id) : accueil());

@@ -3,6 +3,7 @@ import { E, esc } from "./etat.js";
 import { iso, face } from "./illustrations.js";
 import { options } from "./panneaux.js";
 import { api } from "./api.js";
+import { FORMES, FICHES, nombreImpose } from "./formes.js";
 
 const STYLES = [
   ["jst", "Boîtier type JST ou KK"],
@@ -13,6 +14,9 @@ const STYLES = [
   ["xt", "XT30, XT60"],
   ["db9", "Sub-D 9"],
   ["jack", "Jack rond"],
+  ["forme", "Forme normalisée (USB, vidéo, rond…)"],
+  ["fiche", "Fiche jack, RCA ou banane"],
+  ["cosse", "Cosse"],
   ["nu", "Sans boîtier"],
 ];
 const VIDE = {
@@ -41,8 +45,31 @@ const VIDE = {
   p1: "hg",
   p1_verifie: false,
   datasheet: "",
+  genres: false,
+  genre: "",
+  coque: false,
+  dispo: "",
+  etiq: [],
+  fils: [],
+  avert: "",
+  brochage: false,
 };
 const v = (x) => esc(x ?? "");
+const DISPOS = {
+  forme: Object.entries(FORMES).map(([k, f]) => [k, f.nom]),
+  fiche: [
+    ["jack2", "Jack mono"],
+    ["jack3", "Jack stéréo"],
+    ["jack4", "Jack 4 contacts"],
+    ["rca", "RCA"],
+    ["banane", "Banane"],
+  ],
+  cosse: [
+    ["faston", "Faston"],
+    ["oeillet", "Œillet"],
+    ["fourche", "Fourche"],
+  ],
+};
 
 export function ouvrirEditeur(dlg, zone, type, fini) {
   const t = { ...VIDE, ...type },
@@ -54,6 +81,7 @@ export function ouvrirEditeur(dlg, zone, type, fini) {
   <div class="big duo" id="apercu"></div>
   <div class="two">${champ("nom", "Nom", 'required maxlength="60"')}${champ("famille", "Famille", 'maxlength="40"')}</div>
   <div class="two"><label class="f">Dessin<select name="style">${options(STYLES, t.style)}</select></label><label class="f">Couleur du boîtier<input type="color" name="couleur" value="${v(t.couleur)}"></label></div>
+  <label class="f" id="fdispo">Forme<select name="dispo"></select></label>
   <div class="tri">${champ("min", "Broches min", 'type="number" min="1" max="100" required')}${champ("defaut", "Par défaut", 'type="number" min="1" max="100" required')}${champ("max", "Broches max", 'type="number" min="1" max="100" required')}</div>
   <div class="two"><label class="f">Numérotation<select name="num">${options(
     [
@@ -72,7 +100,7 @@ export function ouvrirEditeur(dlg, zone, type, fini) {
     ],
     t.p1,
   )}</select></label></div>
-  <div class="cks">${coche("p1_verifie", "Broche 1 vérifiée sur la datasheet")}${coche("verifie", "Valeurs vérifiées sur la datasheet")}${coche("verrou", "Verrou")}${coche("nervures", "Nervures")}</div>
+  <div class="cks">${coche("p1_verifie", "Broche 1 vérifiée sur la datasheet")}${coche("verifie", "Valeurs vérifiées sur la datasheet")}${coche("verrou", "Verrou")}${coche("nervures", "Nervures")}${coche("genres", "Existe en mâle et femelle")}${coche("coque", "Coque métallique")}</div>
   <div class="tri">${champ("pas", "Pas (mm)", 'type="number" min="0" max="100" step="0.01"')}${champ("courant", "Courant max (A)", 'type="number" min="0" step="0.1"')}${champ("tension", "Tension max (V)", 'type="number" min="0"')}</div>
   <div class="two"><label class="f">Plus gros fil (AWG)<input name="awg0" type="number" min="0" max="40" value="${t.awg[0]}" required></label><label class="f">Plus fin fil (AWG)<input name="awg1" type="number" min="0" max="40" value="${t.awg[1]}" required></label></div>
   ${champ("boitier", "Référence du boîtier ({n} = nombre de broches, {nn} = sur 2 chiffres)", 'maxlength="80" placeholder="XHP-{n}"')}
@@ -111,19 +139,39 @@ export function ouvrirEditeur(dlg, zone, type, fini) {
     for (const k of ["nom", "famille", "style", "couleur", "p1", "boitier", "datasheet", "usage", "aspect"])
       r[k] = f[k].value.trim();
     for (const k of ["min", "max", "defaut", "pas", "courant", "tension"]) r[k] = nb(f[k]);
-    for (const k of ["verrou", "nervures", "verifie", "p1_verifie"]) r[k] = f[k].checked;
+    for (const k of ["verrou", "nervures", "verifie", "p1_verifie", "genres", "coque"]) r[k] = f[k].checked;
+    r.dispo = DISPOS[r.style] ? f.dispo.value : "";
+    r.genre = r.genres ? t.genre || "M" : "";
+    // Ces réglages suivent la forme d'origine : on les garde tant qu'elle ne change pas.
+    const meme = r.style === t.style && r.dispo === t.dispo;
+    r.etiq = meme ? t.etiq : FICHES[r.dispo] || FORMES[r.dispo]?.etiq || [];
+    r.fils = meme ? t.fils : [];
+    r.avert = meme ? t.avert : "";
+    r.brochage = meme && t.brochage && r.noms.join() === t.noms.join();
     return r;
   };
   const apercu = () => {
     try {
       const r = lire(),
         n = Math.max(1, Math.min(r.defaut || 1, 20)),
-        x = r.style === "db9" ? 9 : r.style === "xt" || r.style === "jack" ? 2 : n;
+        x = nombreImpose(r.style, r.dispo) || (r.style === "jack" ? 2 : n);
       zone.querySelector("#apercu").innerHTML = iso(r, x) + face(r, x);
     } catch {} // saisie en cours
   };
-  form.oninput = () => {
+  let montre;
+  const listerFormes = () => {
+    const s = form.elements.style.value,
+      l = DISPOS[s];
+    if (s === montre) return;
+    montre = s;
+    zone.querySelector("#fdispo").hidden = !l;
+    form.elements.dispo.innerHTML = l ? options(l, t.dispo) : "";
+  };
+  form.oninput = (e) => {
     err.textContent = "";
+    listerFormes();
+    const k = nombreImpose(form.elements.style.value, form.elements.dispo.value);
+    if (k && /^(style|dispo)$/.test(e?.target.name)) for (const c of ["min", "max", "defaut"]) form.elements[c].value = k;
     apercu();
   };
   form.onsubmit = async (e) => {
@@ -132,7 +180,7 @@ export function ouvrirEditeur(dlg, zone, type, fini) {
       const r = lire();
       if (r.min > r.max || r.defaut < r.min || r.defaut > r.max)
         throw new Error("Le nombre par défaut doit être entre le minimum et le maximum.");
-      const fixe = { db9: 9, xt: 2, jack: 2 }[r.style];
+      const fixe = nombreImpose(r.style, r.dispo) || (r.style === "jack" ? 2 : 0);
       if (fixe && (r.min !== fixe || r.max !== fixe)) throw new Error(`Ce dessin a ${fixe} broches : mets ${fixe} partout.`);
       if (!r.id) {
         const base =
@@ -159,6 +207,7 @@ export function ouvrirEditeur(dlg, zone, type, fini) {
       err.textContent = x.message;
     }
   });
+  listerFormes();
   apercu();
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;

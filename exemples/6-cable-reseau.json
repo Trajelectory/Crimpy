@@ -1,0 +1,177 @@
+{
+ "format": 1,
+ "rev": 1,
+ "nom": "Câble réseau T568B",
+ "notes": "",
+ "marge": 5,
+ "awg": 24,
+ "connecteurs": [
+  {
+   "id": "J1",
+   "type": "rj45b",
+   "n": 8,
+   "x": 0,
+   "y": 0,
+   "flip": false,
+   "noms": [
+    "DA+",
+    "DA-",
+    "DB+",
+    "DC+",
+    "DC-",
+    "DB-",
+    "DD+",
+    "DD-"
+   ],
+   "genre": "",
+   "coque": true,
+   "compact": false
+  },
+  {
+   "id": "J2",
+   "type": "rj45b",
+   "n": 8,
+   "x": 560,
+   "y": 0,
+   "flip": true,
+   "noms": [
+    "DA+",
+    "DA-",
+    "DB+",
+    "DC+",
+    "DC-",
+    "DB-",
+    "DD+",
+    "DD-"
+   ],
+   "genre": "",
+   "coque": true,
+   "compact": false
+  }
+ ],
+ "fils": [
+  {
+   "id": "f1",
+   "de": "J1",
+   "deB": 0,
+   "vers": "J2",
+   "versB": 0,
+   "filet": "OG",
+   "couleur": "WH",
+   "awg": 24,
+   "courant": 0,
+   "paire": "A",
+   "coupe": ""
+  },
+  {
+   "id": "f2",
+   "de": "J1",
+   "deB": 1,
+   "vers": "J2",
+   "versB": 1,
+   "filet": "",
+   "couleur": "OG",
+   "awg": 24,
+   "courant": 0,
+   "paire": "A",
+   "coupe": ""
+  },
+  {
+   "id": "f3",
+   "de": "J1",
+   "deB": 2,
+   "vers": "J2",
+   "versB": 2,
+   "filet": "GN",
+   "couleur": "WH",
+   "awg": 24,
+   "courant": 0,
+   "paire": "B",
+   "coupe": ""
+  },
+  {
+   "id": "f4",
+   "de": "J1",
+   "deB": 3,
+   "vers": "J2",
+   "versB": 3,
+   "filet": "",
+   "couleur": "BU",
+   "awg": 24,
+   "courant": 0,
+   "paire": "C",
+   "coupe": ""
+  },
+  {
+   "id": "f5",
+   "de": "J1",
+   "deB": 4,
+   "vers": "J2",
+   "versB": 4,
+   "filet": "BU",
+   "couleur": "WH",
+   "awg": 24,
+   "courant": 0,
+   "paire": "C",
+   "coupe": ""
+  },
+  {
+   "id": "f6",
+   "de": "J1",
+   "deB": 5,
+   "vers": "J2",
+   "versB": 5,
+   "filet": "",
+   "couleur": "GN",
+   "awg": 24,
+   "courant": 0,
+   "paire": "B",
+   "coupe": ""
+  },
+  {
+   "id": "f7",
+   "de": "J1",
+   "deB": 6,
+   "vers": "J2",
+   "versB": 6,
+   "filet": "BN",
+   "couleur": "WH",
+   "awg": 24,
+   "courant": 0,
+   "paire": "D",
+   "coupe": ""
+  },
+  {
+   "id": "f8",
+   "de": "J1",
+   "deB": 7,
+   "vers": "J2",
+   "versB": 7,
+   "filet": "",
+   "couleur": "BN",
+   "awg": 24,
+   "courant": 0,
+   "paire": "D",
+   "coupe": ""
+  },
+  {
+   "id": "f9",
+   "de": "J1",
+   "deB": 8,
+   "vers": "J2",
+   "versB": 8,
+   "filet": "",
+   "couleur": "SH",
+   "awg": 24,
+   "courant": 0,
+   "paire": "",
+   "coupe": ""
+  }
+ ],
+ "liaisons": {
+  "J1|J2": {
+   "longueur": 200,
+   "gaine": "none"
+  }
+ }
+}

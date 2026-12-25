@@ -21,9 +21,13 @@ import wireviz_io
 mimetypes.add_type("text/javascript", ".js")
 
 BASE = Path(__file__).resolve().parent
-COULEURS = {"BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ"}
+COULEURS = {"BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ", "SH"}  # SH : tresse de blindage
 GAINES = {"none", "tress", "thermo", "nappe"}
-STYLES = {"dup", "jst", "mf", "idc", "xt", "bor", "jack", "db9", "nu", "epi"}
+STYLES = {"dup", "jst", "mf", "idc", "xt", "bor", "jack", "db9", "nu", "epi", "forme", "fiche", "cosse"}
+RE_FORMES = re.compile(r"(\w+): \{\s*nom:")  # la liste des formes vit dans static/js/formes.js
+FORMES = set(RE_FORMES.findall((Path(__file__).resolve().parent / "static/js/formes.js").read_text(encoding="utf-8")))
+DISPOS = {"forme": FORMES, "fiche": {"jack2", "jack3", "jack4", "rca", "banane"}, "cosse": {"faston", "oeillet", "fourche"}}
+RE_FIL = re.compile(r"[A-Z]{2}(/[A-Z]{0,2}(/[A-H]?)?)?")
 AWG = (10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32)
 RE_FICHIER = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 RE_REPERE = re.compile(r"[A-Za-z0-9_-]{1,20}")
@@ -79,12 +83,14 @@ def valider_cable(d):
             if not RE_REPERE.fullmatch(repere) or repere in broches:
                 raise Invalide(f"Repère de connecteur invalide ou en double : {repere}")
             n = entier(c["n"], 1, 100, f"{repere}, nombre de broches")
-            broches[repere] = n
+            coque = bool(c.get("coque"))
+            broches[repere] = n + coque  # la coque compte comme un contact de plus, après les autres
             noms = [texte(x, 20) for x in c.get("noms", [])][:n]
             connecteurs.append({
                 "id": repere, "type": texte(c["type"], 40), "n": n,
                 "x": nombre(c["x"], -1e5, 1e5, "Position"), "y": nombre(c["y"], -1e5, 1e5, "Position"),
-                "flip": bool(c.get("flip")), "noms": noms + [""] * (n - len(noms)),
+                "flip": bool(c.get("flip")), "genre": c.get("genre") if c.get("genre") in ("M", "F") else "",
+                "coque": coque, "compact": bool(c.get("compact")), "noms": noms + [""] * (n - len(noms)),
             })
         fils, vus = [], set()
         for f in d["fils"]:
@@ -96,7 +102,7 @@ def valider_cable(d):
                 if f[bout] not in broches or not 0 <= f[broche] < broches[f[bout]]:
                     raise Invalide(f"Le fil {fid} pointe sur une broche qui n'existe pas")
             filet = f.get("filet", "")
-            if f["couleur"] not in COULEURS or (filet and filet not in COULEURS):
+            if f["couleur"] not in COULEURS or (filet and filet not in COULEURS - {"SH"}):
                 raise Invalide(f"Couleur inconnue sur le fil {fid}")
             if f["awg"] not in AWG:
                 raise Invalide(f"Section inconnue sur le fil {fid}")
@@ -105,6 +111,7 @@ def valider_cable(d):
                 "couleur": f["couleur"], "filet": filet, "awg": f["awg"],
                 "courant": nombre(f.get("courant", 0), 0, 1000, "Courant"),
                 "paire": texte(f.get("paire", ""), 1),
+                "coupe": f.get("coupe") if f["couleur"] == "SH" and f.get("coupe") in ("de", "vers") else "",
             })
         liaisons = {}
         for cle, g in d.get("liaisons", {}).items():
@@ -131,6 +138,12 @@ def valider_type(t):
             raise Invalide("Couleur attendue sous la forme #aabbcc")
         if t["style"] not in STYLES:
             raise Invalide("Style de dessin inconnu")
+        dispo = texte(t.get("dispo"), 20)
+        if t["style"] in DISPOS and dispo not in DISPOS[t["style"]]:
+            raise Invalide("Forme inconnue")
+        fils = [str(x) for x in t.get("fils", [])][:100]
+        if any(x and not RE_FIL.fullmatch(x) or any(y not in COULEURS for y in x.split("/")[:2] if y) for x in fils):
+            raise Invalide("Couleurs de fils par défaut invalides")
         nom = texte(t["nom"], 60).strip()
         if not nom:
             raise Invalide("Il faut un nom")
@@ -160,6 +173,10 @@ def valider_type(t):
             "contacts": [{"ref": texte(c["ref"], 60), "awg": plage(c["awg"])} for c in t.get("contacts", [])][:10],
             "verifie": bool(t.get("verifie")), "p1": t["p1"] if t.get("p1") in ("hg", "hd", "bg", "bd") else "hg",
             "p1_verifie": bool(t.get("p1_verifie")), "datasheet": lien,
+            "genres": bool(t.get("genres")), "genre": t.get("genre") if t.get("genre") in ("M", "F") else "",
+            "coque": bool(t.get("coque")), "dispo": dispo if t["style"] in DISPOS else "", "fils": fils,
+            "etiq": [texte(x, 10) for x in t.get("etiq", [])][:100], "avert": texte(t.get("avert"), 500),
+            "brochage": bool(t.get("brochage")),
         }
     except (KeyError, TypeError, IndexError, AttributeError) as e:
         raise Invalide(f"Connecteur incomplet ({e})") from e
@@ -174,6 +191,7 @@ def creer_app(dossier=None):
     racine = Path(dossier or os.environ.get("CRIMPY_DOSSIER") or BASE)
     cables = racine / "cables"
     perso = racine / "data" / "mes_connecteurs.json"
+    favoris = racine / "data" / "favoris.json"
     hotes = {"127.0.0.1", "localhost"} | set(filter(None, os.environ.get("CRIMPY_HOTES", "").split(",")))
     cables.mkdir(parents=True, exist_ok=True)
 
@@ -199,7 +217,7 @@ def creer_app(dossier=None):
     def catalogue():
         types = {t["id"]: {**t, "perso": False} for t in lire(BASE / "data" / "connecteurs.json")}
         for t in lire(perso) if perso.exists() else []:
-            types[t["id"]] = {**t, "perso": True, "origine": t["id"] in types}
+            types[t["id"]] = {**valider_type(t), "perso": True, "origine": t["id"] in types}
         return list(types.values())
 
     def creer(donnees):
@@ -234,6 +252,19 @@ def creer_app(dossier=None):
         with VERROU:
             ecrire(perso, [x for x in (lire(perso) if perso.exists() else []) if x["id"] != tid])
         return jsonify(catalogue())
+
+    @app.get("/api/favoris")
+    def favoris_lire():
+        return jsonify(lire(favoris) if favoris.exists() else [])
+
+    @app.put("/api/favoris")
+    def favoris_ecrire():
+        recus = request.get_json()
+        if not isinstance(recus, list) or not all(isinstance(x, str) and RE_FICHIER.fullmatch(x) for x in recus):
+            raise Invalide("Favoris mal formés")
+        with VERROU:
+            ecrire(favoris, sorted(set(recus))[:500])
+        return jsonify(ok=True)
 
     @app.get("/api/cables")
     def cables_liste():
@@ -296,8 +327,8 @@ def creer_app(dossier=None):
         f = fichier(cid)
         if not f.exists():
             abort(404)
-        noms = {t["id"]: t["nom"] for t in catalogue()}
-        return Response(wireviz_io.exporter(valider_cable(lire(f)), noms), mimetype="text/plain; charset=utf-8")
+        types = {t["id"]: t for t in catalogue()}
+        return Response(wireviz_io.exporter(valider_cable(lire(f)), types), mimetype="text/plain; charset=utf-8")
 
     return app
 

@@ -1,5 +1,21 @@
 // Dessin du plan en SVG : positions, tracé des fils, connecteurs.
-import { E, COULEURS, conn, typeDe, estEpissure, cleLiaison, cles, liaison, nomCouleur, repereBroche, esc, fr } from "./etat.js";
+import {
+  E,
+  COULEURS,
+  conn,
+  typeDe,
+  estEpissure,
+  cleLiaison,
+  cles,
+  liaison,
+  nomCouleur,
+  nomType,
+  numero as numeroBroche,
+  repereBroche,
+  visibles,
+  esc,
+  fr,
+} from "./etat.js";
 import { shade, lum, inkOn, positions } from "./illustrations.js";
 
 export const ROW = 30; // hauteur d'une broche
@@ -7,7 +23,7 @@ const NW = 100,
   HW = 62; // largeur des noms, largeur du boîtier
 export const LARGEUR = NW + HW;
 export const largeur = (c) => (estEpissure(c) ? 52 : LARGEUR);
-export const hauteur = (c) => c.n * ROW;
+export const hauteur = (c) => (estEpissure(c) ? ROW : visibles(c).length * ROW);
 const bord = (hex) => (lum(hex) < 60 ? "#7c848b" : shade(hex, -0.42));
 
 // Point de départ d'un fil : [x, y, sens]. Une épissure sort du côté de son partenaire.
@@ -16,7 +32,7 @@ export function point(c, i, autre) {
     const droite = autre ? autre.x + largeur(autre) / 2 > c.x + 26 : true;
     return droite ? [c.x + 52, c.y + ROW / 2, 1] : [c.x, c.y + ROW / 2, -1];
   }
-  return [c.x + (c.flip ? -7 : LARGEUR + 7), c.y + ROW * (i + 0.5), c.flip ? -1 : 1];
+  return [c.x + (c.flip ? -7 : LARGEUR + 7), c.y + ROW * (Math.max(0, visibles(c).indexOf(i)) + 0.5), c.flip ? -1 : 1];
 }
 
 export function traces() {
@@ -33,7 +49,8 @@ export function traces() {
         const direct = f.de === g.id;
         return { f, p: point(g, direct ? f.deB : f.versB, d), q: point(d, direct ? f.versB : f.deB, g) };
       });
-    fils.sort((a, b) => a.p[1] - b.p[1] || a.q[1] - b.q[1]);
+    // La tresse passe en dernier : elle entoure les autres
+    fils.sort((a, b) => (a.f.couleur === "SH") - (b.f.couleur === "SH") || a.p[1] - b.p[1] || a.q[1] - b.q[1]);
     // Les deux fils d'une paire torsadée se suivent
     const range = [];
     for (const o of fils) {
@@ -74,7 +91,15 @@ export function traces() {
         `M${o.p[0]} ${o.p[1]}C${o.p[0] + o.p[2] * h1} ${o.p[1]} ${a - h1} ${Y} ${a} ${Y}${milieu}` +
         `C${b + h2} ${Y} ${o.q[0] + o.q[2] * h2} ${o.q[1]} ${o.q[0]} ${o.q[1]}`;
     });
-    faisceaux.push({ cle, mx, my, long, h: fils.length * 12 + 8, torsade });
+    faisceaux.push({
+      cle,
+      blinde: fils.length > 1 && fils.some((o) => o.f.couleur === "SH"),
+      mx,
+      my,
+      long,
+      h: fils.length * 12 + 8,
+      torsade,
+    });
   }
   return { chemins, faisceaux };
 }
@@ -109,7 +134,7 @@ function dessinConnecteur(c, statique) {
     s += `<rect x="-9" y="-46" width="${LARGEUR + 18}" height="${H + 55}" rx="8" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
   s += `<rect x="0" y="-42" width="${LARGEUR}" height="42" fill="transparent"/>
     <text x="${ax}" y="-25" text-anchor="${ancre}" font-size="17" font-weight="600" fill="var(--ink)">${c.id}</text>
-    <text x="${ax}" y="-8" text-anchor="${ancre}" font-size="13" fill="var(--mute)">${esc(t.nom)}, ${c.n} pt${c.n > 1 ? "s" : ""}</text>
+    <text x="${ax}" y="-8" text-anchor="${ancre}" font-size="13" fill="var(--mute)">${esc(nomType(c))}${c.compact ? `, ${visibles(c).length} sur ${c.n}` : t.min === t.max ? "" : `, ${c.n} pt${c.n > 1 ? "s" : ""}`}</text>
     <rect x="${nx}" y="0" width="${NW}" height="${H}" fill="var(--panel)" stroke="var(--line)"/>`;
   if (t.style !== "nu") {
     const corps =
@@ -121,29 +146,32 @@ function dessinConnecteur(c, statique) {
     s += `<g transform="translate(${hx} 0)"><path d="${corps}" fill="${t.couleur}" stroke="${trait}"/><path d="M${f ? HW - 9 : 9} 5V${H - 5}" stroke="${trait}" stroke-opacity=".6"/>`;
     if (t.verrou)
       s += `<rect x="${f ? HW - 20 : 4}" y="${H / 2 - Math.min(H * 0.28, 22)}" width="16" height="${Math.min(H * 0.56, 44)}" rx="2" fill="${shade(t.couleur, sombre ? 0.2 : -0.1)}" stroke="${trait}"/>`;
-    if (t.style === "db9")
-      s += `<rect x="${f ? HW - 13 : 0}" y="-7" width="13" height="${H + 14}" rx="2" fill="#c3c9ce" stroke="#737a80"/>`;
+    if (/^(db9|forme|fiche|cosse)$/.test(t.style))
+      s += `<rect x="${f ? HW - 13 : 0}" y="-2" width="13" height="${H + 4}" rx="2" fill="#c3c9ce" stroke="#737a80"/>`;
     s += "</g>";
   }
   const pos = positions(t, c.n).o,
-    metal = /xt|bor|dup|idc|db9|jack|mf/.test(t.style) ? "#c9a552" : "#c5cacf";
-  for (let i = 0; i < c.n; i++) {
-    const y = ROW * (i + 0.5),
-      decale = t.rangees === 2 && pos[i][1] ? 10 : 0,
+    metal = /xt|bor|dup|idc|db9|jack|mf|forme|fiche/.test(t.style) ? "#c9a552" : "#c5cacf";
+  for (const [rang, i] of visibles(c).entries()) {
+    const coque = i === c.n;
+    const y = ROW * (rang + 0.5),
+      decale = !coque && t.rangees === 2 && pos[i][1] ? 10 : 0,
       bx = f ? -7 : LARGEUR + 7;
     const arme = !statique && E.arme?.id === c.id && E.arme.i === i;
-    if (i) s += `<path d="M${nx} ${ROW * i}h${NW}" stroke="var(--line)"/>`;
-    s += `<g ${statique ? "" : `data-pin="${c.id}:${i}" tabindex="0" role="button" aria-label="${c.id} broche ${i + 1} ${esc(c.noms[i])}"`} class="${arme ? "armed" : ""}">
+    if (rang) s += `<path d="M${nx} ${ROW * rang}h${NW}" stroke="var(--line)"/>`;
+    s += `<g ${statique ? "" : `data-pin="${c.id}:${i}" tabindex="0" role="button" aria-label="${coque ? `${c.id} coque` : `${c.id} broche ${numeroBroche(c, i)} ${esc(c.noms[i])}`}"`} class="${arme ? "armed" : ""}">
       <rect x="${f ? -16 : NW + 20}" y="${y - ROW / 2}" width="${HW - 4}" height="${ROW}" fill="transparent"/>`;
-    if (t.style === "nu") s += `<path d="M${f ? 14 : LARGEUR - 14} ${y}H${bx}" stroke="#c98b4e" stroke-width="4"/>`;
+    if (coque)
+      s += `<path d="M${hx + (f ? HW - 14 : 14)} ${y}H${bx}" stroke="#737a80" stroke-width="11"/><path d="M${hx + (f ? HW - 14 : 14)} ${y}H${bx}" stroke="#b4bac0" stroke-width="9"/><path d="M${hx + (f ? HW - 14 : 14)} ${y}H${bx}" stroke="#7f868c" stroke-width="9" stroke-dasharray="1.6 3"/>`;
+    else if (t.style === "nu") s += `<path d="M${f ? 14 : LARGEUR - 14} ${y}H${bx}" stroke="#c98b4e" stroke-width="4"/>`;
     else if (t.style === "bor")
       s += `<circle cx="${hx + HW / 2}" cy="${y}" r="9" fill="#cfd4d8" stroke="#6f767c"/><path d="M${hx + HW / 2 - 6} ${y + 4}l12 -8" stroke="#5a6167" stroke-width="2.4"/>`;
     else
       s += `<rect x="${hx + (f ? 8 + decale : HW - 32 - decale)}" y="${y - 5}" width="24" height="10" rx="1.5" fill="${sombre ? "#0c0d0e" : "#5b5a54"}"/>
       <rect x="${hx + (f ? 11 + decale : HW - 29 - decale)}" y="${y - 2.6}" width="18" height="5.2" fill="${metal}"/>`;
     s += `<circle class="ring" cx="${bx}" cy="${y}" r="6" fill="var(--sheet)" stroke="var(--mute)" stroke-width="1.6"/></g>
-      <text x="${f ? nx + NW - 8 : 8}" y="${y + 4.5}" font-size="13" text-anchor="${f ? "end" : "start"}" fill="var(--mute)">${i + 1}</text>
-      <text x="${f ? nx + 10 : NW - 10}" y="${y + 4.5}" font-size="14" font-weight="600" text-anchor="${f ? "start" : "end"}" fill="var(--ink)">${esc((c.noms[i] || "").slice(0, 9))}</text>`;
+      <text x="${f ? nx + NW - 8 : 8}" y="${y + 4.5}" font-size="13" text-anchor="${f ? "end" : "start"}" fill="var(--mute)">${coque ? "" : esc(numeroBroche(c, i))}</text>
+      <text x="${f ? nx + 10 : NW - 10}" y="${y + 4.5}" font-size="${(c.noms[i] || "").length > 9 ? 11.5 : 14}" font-weight="600" text-anchor="${f ? "start" : "end"}" fill="var(--ink)">${coque ? "Coque" : esc((c.noms[i] || "").slice(0, 12))}</text>`;
   }
   return s + "</g>";
 }
@@ -152,15 +180,22 @@ function dessinConnecteur(c, statique) {
 export function scene(statique) {
   const { chemins, faisceaux } = traces();
   let s = "";
+  // Tresse de blindage, derrière les fils
+  for (const b of faisceaux)
+    if (b.blinde) {
+      const r = `x="${b.mx - b.long / 2 - 12}" y="${b.my - b.h / 2 - 3}" width="${b.long + 24}" height="${b.h + 6}" rx="8"`;
+      s += `<rect ${r} fill="#b4bac0" stroke="#7f868c"/><rect ${r} fill="url(#tresse)" opacity=".55"/>`;
+    }
   for (const f of E.S.fils) {
     const d = chemins[f.id],
       choisi = !statique && E.sel?.t === "fil" && E.sel.id === f.id;
     const e = f.awg <= 14 ? 9 : f.awg <= 18 ? 7.5 : f.awg <= 24 ? 6 : 5,
-      hex = COULEURS[f.couleur][1];
+      hex = COULEURS[f.couleur][1],
+      tresse = f.couleur === "SH";
     s += `<g ${statique ? "" : `data-wire="${f.id}" tabindex="0" role="button" aria-label="Fil ${nomCouleur(f)}, ${repereBroche(conn(f.de), f.deB)} vers ${repereBroche(conn(f.vers), f.versB)}"`} fill="none">
       <path class="halo" d="${d}" stroke="${choisi ? "var(--acc)" : "transparent"}" stroke-width="${e + 8}"/>
       <path d="${d}" stroke="${bord(hex)}" stroke-width="${e + 1.6}"/><path d="${d}" stroke="${hex}" stroke-width="${e}"/>
-      ${f.filet ? `<path d="${d}" stroke="${COULEURS[f.filet][1]}" stroke-width="${e * 0.45}" stroke-dasharray="12 9"/>` : ""}</g>`;
+      ${tresse ? `<path d="${d}" stroke="#7f868c" stroke-width="${e}" stroke-dasharray="1.6 3"/>` : ""}${f.filet ? `<path d="${d}" stroke="${COULEURS[f.filet][1]}" stroke-width="${e * 0.45}" stroke-dasharray="12 9"/>` : ""}</g>`;
   }
   for (const b of faisceaux) {
     const g = liaison(b.cle),
@@ -192,8 +227,9 @@ export function scene(statique) {
       if (estEpissure(c) || poses.has(k)) continue;
       poses.add(k);
       const p = point(c, i, conn(autre)),
-        txt = f.couleur + (f.filet ? `/${f.filet}` : ""),
-        W = f.filet ? 40 : 24,
+        coupe = f.coupe && f[f.coupe] === id,
+        txt = coupe ? "non relié" : f.couleur + (f.filet ? `/${f.filet}` : ""),
+        W = coupe ? 58 : f.filet ? 40 : 24,
         x = p[0] + p[2] * (14 + W / 2),
         hex = COULEURS[f.couleur][1];
       s += `<g pointer-events="none"><rect x="${x - W / 2}" y="${p[1] - 8.5}" width="${W}" height="17" rx="3" fill="${hex}" stroke="${bord(hex)}"/>
