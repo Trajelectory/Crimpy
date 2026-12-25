@@ -123,6 +123,13 @@ export function compareReperes(a, b) {
 export const cleLiaison = (f) => [f.de, f.vers].sort(compareReperes).join("|");
 export const liaison = (cle) => (E.S.liaisons[cle] ??= { longueur: 30, gaine: "none" });
 export const cles = () => [...new Set(E.S.fils.map(cleLiaison))];
+// Gaines communes : { id, gaine, longueur, liaisons: ["J1|J2", "J1|J3"] }. Une liaison n'est que dans une seule.
+export const gaineDe = (cle) => E.S.gaines.find((g) => g.liaisons.includes(cle));
+export const liaisonsActives = (g) => {
+  const actives = cles();
+  return g.liaisons.filter((c) => actives.includes(c));
+};
+export const nomLiaison = (cle) => cle.replace("|", " vers ");
 export const longueurCoupe = (f) => liaison(cleLiaison(f)).longueur + (2 * E.S.marge) / 10; // cm
 export const chute = (f) => (f.courant * AWG[f.awg][1] * longueurCoupe(f)) / 1e5; // volts, un seul conducteur
 

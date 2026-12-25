@@ -119,12 +119,24 @@ def valider_cable(d):
             if len(bouts) == 2 and all(b in broches for b in bouts):
                 liaisons[cle] = {"longueur": nombre(g["longueur"], 0.1, 1e5, "Longueur"),
                                  "gaine": g["gaine"] if g.get("gaine") in GAINES else "none"}
+        gaines, prises, ids = [], set(), set()
+        for g in d.get("gaines", []):
+            gid = str(g["id"])
+            if not RE_REPERE.fullmatch(gid) or gid in ids or g["gaine"] not in GAINES - {"none"}:
+                raise Invalide("Gaine commune invalide")
+            membres = [c for c in dict.fromkeys(map(str, g["liaisons"]))
+                       if c not in prises and len(c.split("|")) == 2 and all(b in broches for b in c.split("|"))]
+            ids.add(gid)
+            prises.update(membres)
+            if membres:
+                gaines.append({"id": gid, "gaine": g["gaine"], "liaisons": membres,
+                               "longueur": nombre(g["longueur"], 0.1, 1e5, "Longueur de gaine")})
         return {
             "format": 1, "rev": entier(d.get("rev", 0), 0, 1e12, "Révision"),
             "nom": texte(d.get("nom"), 120), "notes": texte(d.get("notes"), 5000),
             "marge": nombre(d.get("marge", 5), 0, 1000, "Marge"),
             "awg": d["awg"] if d.get("awg") in AWG else 24,
-            "connecteurs": connecteurs, "fils": fils, "liaisons": liaisons,
+            "connecteurs": connecteurs, "fils": fils, "liaisons": liaisons, "gaines": gaines,
         }
     except (KeyError, TypeError, AttributeError) as e:
         raise Invalide(f"Câble incomplet ou mal formé ({e})") from e

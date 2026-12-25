@@ -12,6 +12,8 @@ import {
   repereBroche,
   cles,
   liaison,
+  liaisonsActives,
+  nomLiaison,
   longueurCoupe,
   nomCouleur,
   esc,
@@ -58,6 +60,10 @@ export function nomenclature() {
   for (const k of cles()) {
     const g = liaison(k);
     if (g.gaine !== "none") ajouter(`${GAINES[g.gaine]}, ${k.replace("|", " vers ")}`, "", g.longueur, " cm");
+  }
+  for (const g of E.S.gaines) {
+    const l = liaisonsActives(g);
+    if (l.length) ajouter(`${GAINES[g.gaine]} commune ${g.id}, ${l.map(nomLiaison).join(", ")}`, "", g.longueur, " cm");
   }
   for (const f of E.S.fils) {
     const k = f.couleur === "SH" ? "Tresse de blindage" : `AWG ${f.awg} ${nomCouleur(f)}`;

@@ -1,5 +1,20 @@
 // Contrôles électriques et mécaniques. Chaque problème : { niveau: 2 erreur | 1 alerte, texte, fil }
-import { E, conn, typeDe, estEpissure, nomBroche, repereBroche, cleLiaison, cles, nomCouleur, estRelie, fr } from "./etat.js";
+import {
+  E,
+  conn,
+  typeDe,
+  estEpissure,
+  nomBroche,
+  repereBroche,
+  cleLiaison,
+  cles,
+  nomCouleur,
+  estRelie,
+  liaison,
+  liaisonsActives,
+  nomLiaison,
+  fr,
+} from "./etat.js";
 
 // Nom de broche vers nature : masse, alim (avec tension si elle est connue), signal, ou inconnu.
 export function nature(nom) {
@@ -166,6 +181,15 @@ export function controler() {
     for (const [p, l] of Object.entries(paires))
       if (l.length !== 2)
         ajouter(1, `Paire ${p} entre ${titre} : ${l.length} fil${l.length > 1 ? "s" : ""} au lieu de 2`, l[0].id);
+  }
+  for (const g of S.gaines) {
+    const l = liaisonsActives(g).sort((a, b) => liaison(a).longueur - liaison(b).longueur);
+    if (l.length && g.longueur > liaison(l[0]).longueur)
+      ajouter(
+        1,
+        `Gaine ${g.id} (${fr(g.longueur)} cm) plus longue que les fils ${nomLiaison(l[0])} (${fr(liaison(l[0]).longueur)} cm)`,
+        S.fils.find((f) => cleLiaison(f) === l[0]).id,
+      );
   }
   // Un même problème sur plusieurs fils ne donne qu'une ligne
   const uniques = new Map();

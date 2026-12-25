@@ -1,6 +1,10 @@
 // Point d'entrée : pages, bibliothèque, souris, clavier, enregistrement.
 import {
   E,
+  cles,
+  liaison,
+  gaineDe,
+  liaisonsActives,
   AWG,
   esc,
   fr,
@@ -245,7 +249,18 @@ $("accueil").addEventListener("click", async (e) => {
   if (d.ouvrir) ouvrir(d.ouvrir);
   else if (d.exemple) creer(E.exemples[+d.exemple]);
   else if (b.id === "neuf")
-    creer({ format: 1, rev: 0, nom: "Nouveau câble", notes: "", marge: 5, awg: 24, connecteurs: [], fils: [], liaisons: {} });
+    creer({
+      format: 1,
+      rev: 0,
+      nom: "Nouveau câble",
+      notes: "",
+      marge: 5,
+      awg: 24,
+      connecteurs: [],
+      fils: [],
+      liaisons: {},
+      gaines: [],
+    });
   else if (b.id === "importer") $("fichier").click();
   else if (d.copier) {
     const c = E.liste.find((x) => x.id === d.copier).cable;
@@ -533,6 +548,8 @@ function auto(parNom) {
 }
 const nettoyerLiaisons = () => {
   for (const k of Object.keys(E.S.liaisons)) if (!k.split("|").every(conn)) delete E.S.liaisons[k];
+  for (const g of E.S.gaines) g.liaisons = g.liaisons.filter((k) => k.split("|").every(conn));
+  E.S.gaines = E.S.gaines.filter((g) => liaisonsActives(g).length);
 };
 function supprimer() {
   if (!E.sel) return;
@@ -542,8 +559,8 @@ function supprimer() {
   else {
     S.connecteurs = S.connecteurs.filter((c) => c.id !== id);
     S.fils = S.fils.filter((f) => f.de !== id && f.vers !== id);
-    nettoyerLiaisons();
   }
+  nettoyerLiaisons();
   E.sel = null;
   change();
   tout();
@@ -581,16 +598,14 @@ function renommer(c, nouveau) {
     return tout();
   }
   const ancien = c.id,
-    L = {};
-  for (const [k, g] of Object.entries(E.S.liaisons))
-    L[
+    cleRenommee = (k) =>
       k
         .split("|")
         .map((x) => (x === ancien ? nouveau : x))
         .sort(compareReperes)
-        .join("|")
-    ] = g;
-  E.S.liaisons = L;
+        .join("|");
+  E.S.liaisons = Object.fromEntries(Object.entries(E.S.liaisons).map(([k, g]) => [cleRenommee(k), g]));
+  for (const g of E.S.gaines) g.liaisons = g.liaisons.map(cleRenommee);
   for (const f of E.S.fils) {
     if (f.de === ancien) f.de = nouveau;
     if (f.vers === ancien) f.vers = nouveau;
@@ -623,6 +638,12 @@ $("side").addEventListener("click", (e) => {
   const c = E.sel?.t === "conn" && conn(E.sel.id);
   const actions = {
     supprimer,
+    "gaine-creer": creerGaine,
+    "gaine-retirer": () => {
+      E.S.gaines = E.S.gaines.filter((g) => g.id !== d.id);
+      change();
+      tout();
+    },
     "auto-nom": () => auto(true),
     "auto-1": () => auto(false),
     "cote-fils": () => {
@@ -674,6 +695,14 @@ $("side").addEventListener("input", (e) => {
       .forEach((x) => {
         if (x !== t) x.value = v;
       });
+  } else if (d.membre) return reglerMembre(d.membre, t.value, t.checked);
+  else if (d.commune) {
+    const g = S.gaines.find((x) => x.id === d.commune),
+      v = parseFloat(t.value);
+    if (d.champ === "gaine") g.gaine = t.value;
+    else if (!(v >= 0.1 && v <= 1e5)) return;
+    else if (d.champ === "longueur") g.longueur = v;
+    else for (const l of g.liaisons) liaison(l).longueur = v;
   } else if (d.gaine) S.liaisons[d.gaine].gaine = t.value;
   else if (d.conn) return reglerConn(conn(E.sel.id), d.conn, t);
   else if (d.fil) fil(E.sel.id)[d.fil] = d.fil === "awg" ? +t.value : d.fil === "courant" ? num(0, 1000) : t.value;
@@ -682,6 +711,31 @@ $("side").addEventListener("input", (e) => {
   tout(true);
 });
 $("side").addEventListener("change", (e) => (e.target.id === "repere" ? renommer(conn(E.sel.id), e.target.value) : change()));
+
+// ---------- gaines communes ----------
+function creerGaine() {
+  const l = cles().filter((c) => !gaineDe(c)),
+    types = l.map((c) => liaison(c).gaine).filter((g) => g !== "none");
+  let i = 1;
+  while (E.S.gaines.some((g) => g.id === `G${i}`)) i++;
+  const g = { id: `G${i}`, gaine: types[0] || "thermo", longueur: Math.min(...l.map((c) => liaison(c).longueur)), liaisons: l };
+  for (const c of l) liaison(c).gaine = "none"; // la gaine commune remplace les gaines une par une
+  E.S.gaines.push(g);
+  change();
+  tout();
+  if (!E.vueLibre) ajuster();
+}
+function reglerMembre(id, cle, dedans) {
+  for (const g of E.S.gaines) g.liaisons = g.liaisons.filter((c) => c !== cle);
+  if (dedans) {
+    E.S.gaines.find((g) => g.id === id).liaisons.push(cle);
+    liaison(cle).gaine = "none";
+  }
+  E.S.gaines = E.S.gaines.filter((g) => g.liaisons.length);
+  change();
+  tout();
+  $("insp").querySelector(`[data-membre="${id}"][value="${cle}"]`)?.focus();
+}
 
 function reglerConn(c, quoi, champ) {
   if (quoi === "genre") c.genre = champ.value;
@@ -794,7 +848,11 @@ cv.addEventListener("pointerdown", (e) => {
   } else if (d.seg) {
     E.sel = null;
     tout();
-    const i = $("insp").querySelector(`input[type=number][data-longueur="${d.seg}"]`);
+    const i = $("insp").querySelector(
+      d.seg.startsWith("G:")
+        ? `[data-commune="${d.seg.slice(2)}"][data-champ=fils]`
+        : `input[type=number][data-longueur="${d.seg}"]`,
+    );
     e.preventDefault();
     setTimeout(() => {
       i?.focus();

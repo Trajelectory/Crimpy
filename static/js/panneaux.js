@@ -14,6 +14,9 @@ import {
   repereBroche,
   cleLiaison,
   cles,
+  gaineDe,
+  liaisonsActives,
+  nomLiaison,
   liaison,
   longueurCoupe,
   chute,
@@ -35,12 +38,46 @@ const sections = (v) =>
   );
 
 const blocLiaison = (cle) => {
-  const g = liaison(cle);
-  return `<div class="segm"><b>${cle.replace("|", " vers ")}</b>
+  const g = liaison(cle),
+    commune = gaineDe(cle);
+  return `<div class="segm"><b>${nomLiaison(cle)}</b>
     <label class="f">Longueur (cm)<span class="len"><input type="range" min="2" max="200" data-longueur="${cle}" value="${g.longueur}" aria-label="Longueur ${cle}">
     <input type="number" min="0.5" max="100000" step="0.5" data-longueur="${cle}" value="${g.longueur}" aria-label="Longueur en cm ${cle}"></span></label>
-    <label class="f">Protection<select data-gaine="${cle}">${options(Object.entries(GAINES), g.gaine)}</select></label></div>`;
+    ${
+      commune
+        ? `<span class="mut">Dans la gaine commune ${commune.id}</span>`
+        : `<label class="f">Protection<select data-gaine="${cle}">${options(Object.entries(GAINES), g.gaine)}</select></label>`
+    }</div>`;
 };
+const blocCommune = (g) => {
+  const l = liaisonsActives(g),
+    longueurs = [...new Set(l.map((c) => liaison(c).longueur))];
+  return `<div class="segm"><b>Gaine commune ${g.id}</b>
+    <label class="f">Protection<select data-commune="${g.id}" data-champ="gaine">${options(
+      Object.entries(GAINES).filter(([k]) => k !== "none"),
+      g.gaine,
+    )}</select></label>
+    <div class="two"><label class="f">Fils (cm)<input type="number" min="0.5" max="100000" step="0.5" data-commune="${g.id}" data-champ="fils" value="${longueurs.length === 1 ? longueurs[0] : ""}" placeholder="variable"></label>
+    <label class="f">Gaine (cm)<input type="number" min="0.5" max="100000" step="0.5" data-commune="${g.id}" data-champ="longueur" value="${g.longueur}"></label></div>
+    <div class="f"><span class="mut">Liaisons dans la gaine</span>${cles()
+      .map(
+        (c) =>
+          `<label class="ck"><input type="checkbox" data-membre="${g.id}" value="${c}" ${g.liaisons.includes(c) ? "checked" : ""}>${nomLiaison(c)}</label>`,
+      )
+      .join("")}</div>
+    <button data-act="gaine-retirer" data-id="${g.id}">Retirer la gaine commune</button></div>`;
+};
+function blocsLiaisons() {
+  const l = cles(),
+    seules = l.filter((c) => !gaineDe(c)),
+    reunies = l.filter(gaineDe);
+  return `${seules.length > 1 ? `<button data-act="gaine-creer">Réunir ${seules.length === l.length ? "tous les fils" : `les ${seules.length} liaisons restantes`} dans une gaine</button>` : ""}
+  ${E.S.gaines
+    .filter((g) => liaisonsActives(g).length)
+    .map(blocCommune)
+    .join("")}${seules.map(blocLiaison).join("")}
+  ${reunies.length ? `<details><summary>Longueur de chaque liaison</summary><div class="pile">${reunies.map(blocLiaison).join("")}</div></details>` : ""}`;
+}
 
 export function specs(t) {
   const l = [];
@@ -120,7 +157,7 @@ function panneauCable() {
   <div class="two"><button data-act="auto-nom">Par nom</button><button data-act="auto-1">1 pour 1</button></div></div>`
       : ""
   }
-  ${cles().map(blocLiaison).join("")}
+  ${blocsLiaisons()}
   <div class="two"><label class="f">Marge par bout (mm)<input type="number" min="0" max="1000" data-cable="marge" value="${S.marge}"></label>
   <label class="f">Section par défaut<select data-cable="awg">${sections(S.awg)}</select></label></div>
   <label class="f">Notes<textarea data-cable="notes" rows="3" maxlength="5000">${esc(S.notes)}</textarea></label>`;

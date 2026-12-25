@@ -19,6 +19,7 @@ Visual editor for custom cables and wiring harnesses: illustrated connectors, dr
 - **Male and female** versions, with mirrored numbering.
 - **Drag-to-wire**, or automatic wiring by pin name (TX and RX are crossed) or one-to-one.
 - **Per-wire settings**: colour, stripe, gauge, twisted pair and current, with the voltage drop calculated. Length and sleeving are set per bundle.
+- **Shared sleeving** over several branches, or sleeving per branch: heat-shrink, braided or ribbon.
 - **Multi-branch harnesses, splices and shield braids**, connected at one end or both.
 - **Live checks**: shorts (including through a splice), mismatched voltages, TX on TX, swapped SDA/SCL, wire gauge that doesn't fit the contact, too much current, swapped or untwisted differential pairs, and more.
 - **Build sheet**: drawing, cut list, bill of materials and numbered connector faces.
@@ -73,7 +74,7 @@ Git ignores all three. To update Crimpy, keep these and replace everything else.
 
 ## WireViz
 
-Import reads `connectors`, `cables` and `connections`. Images, additional components and arrows between mated connectors are skipped, and Crimpy tells you so. Export drops sleeving, twisted pairs, currents and positions.
+Import reads `connectors`, `cables` and `connections`. Images, additional components and arrows between mated connectors are skipped, and Crimpy tells you so. Export drops sleeving (shared or not), twisted pairs, currents and positions.
 
 Crimpy is an independent project, not affiliated with [WireViz](https://github.com/wireviz/WireViz).
 

@@ -19,6 +19,7 @@
 - **Mâle et femelle**, avec la numérotation en miroir.
 - **Câblage à la souris**, ou automatique par nom de broche (TX et RX croisés) ou 1 pour 1.
 - **Réglages par fil** : couleur, filet, section, paire torsadée et courant, avec la chute de tension calculée. Longueur et gaine se règlent par liaison.
+- **Gaine commune** à plusieurs liaisons, ou gaine par liaison : thermo, tressée ou nappe.
 - **Faisceaux à plusieurs branches, épissures et tresses de blindage**, reliées à un bout ou aux deux.
 - **Contrôles en direct** : court-circuit (même à travers une épissure), tensions différentes, TX sur TX, SDA/SCL inversés, section incompatible avec le contact, courant trop élevé, paires différentielles inversées ou non torsadées, etc.
 - **Fiche d'atelier** : plan, liste de coupe, matériel et faces de connecteurs numérotées.
@@ -73,7 +74,7 @@ Git ignore les trois. Pour mettre Crimpy à jour, garde-les et remplace tout le 
 
 ## WireViz
 
-L'import lit `connectors`, `cables` et `connections`. Il laisse de côté les images, les composants additionnels et les flèches entre connecteurs accouplés, et te le signale. L'export perd les gaines, les paires torsadées, les courants et les positions.
+L'import lit `connectors`, `cables` et `connections`. Il laisse de côté les images, les composants additionnels et les flèches entre connecteurs accouplés, et te le signale. L'export perd les gaines (communes ou non), les paires torsadées, les courants et les positions.
 
 Crimpy est un projet indépendant, sans lien avec [WireViz](https://github.com/wireviz/WireViz).
 

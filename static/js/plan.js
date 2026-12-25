@@ -7,6 +7,7 @@ import {
   estEpissure,
   cleLiaison,
   cles,
+  gaineDe,
   liaison,
   nomCouleur,
   nomType,
@@ -38,31 +39,47 @@ export function point(c, i, autre) {
 export function traces() {
   const chemins = {},
     faisceaux = [];
+  // Un tronc par gaine commune, sinon un par liaison
+  const troncs = new Map();
   for (const cle of cles()) {
-    const [g, d] = cle
-      .split("|")
-      .map(conn)
-      .sort((a, b) => a.x + largeur(a) / 2 - b.x - largeur(b) / 2);
-    let fils = E.S.fils
-      .filter((f) => cleLiaison(f) === cle)
-      .map((f) => {
-        const direct = f.de === g.id;
-        return { f, p: point(g, direct ? f.deB : f.versB, d), q: point(d, direct ? f.versB : f.deB, g) };
-      });
+    const commune = gaineDe(cle),
+      k = commune ? `G:${commune.id}` : cle;
+    if (!troncs.has(k)) troncs.set(k, { commune, liaisons: [] });
+    troncs.get(k).liaisons.push(cle);
+  }
+  for (const [cle, { commune, liaisons }] of troncs) {
+    let fils = liaisons.flatMap((l) => {
+      const [g, d] = l
+        .split("|")
+        .map(conn)
+        .sort((a, b) => a.x + largeur(a) / 2 - b.x - largeur(b) / 2);
+      return E.S.fils
+        .filter((f) => cleLiaison(f) === l)
+        .map((f) => {
+          const direct = f.de === g.id;
+          return { f, l, p: point(g, direct ? f.deB : f.versB, d), q: point(d, direct ? f.versB : f.deB, g) };
+        });
+    });
+    const memePaire = (a, b) => a.f.paire && a.l === b.l && a.f.paire === b.f.paire;
     // La tresse passe en dernier : elle entoure les autres
-    fils.sort((a, b) => (a.f.couleur === "SH") - (b.f.couleur === "SH") || a.p[1] - b.p[1] || a.q[1] - b.q[1]);
+    fils.sort((a, b) => (a.f.couleur === "SH") - (b.f.couleur === "SH") || a.p[1] + a.q[1] - b.p[1] - b.q[1] || a.p[1] - b.p[1]);
     // Les deux fils d'une paire torsadée se suivent
     const range = [];
     for (const o of fils) {
       if (range.includes(o)) continue;
       range.push(o);
-      const jumeau = o.f.paire && fils.find((x) => x !== o && x.f.paire === o.f.paire);
+      const jumeau = fils.find((x) => x !== o && memePaire(x, o));
       if (jumeau && !range.includes(jumeau)) range.push(jumeau);
     }
     fils = range;
-    const x1 = fils[0].p[0],
-      x2 = fils[0].q[0],
-      mx = (x1 + x2) / 2;
+    // Le tronc se place dans l'espace libre entre les deux côtés
+    const moyenne = (l) => l.reduce((s, x) => s + x, 0) / l.length,
+      gauches = fils.map((o) => o.p[0]),
+      droites = fils.map((o) => o.q[0]);
+    let x1 = Math.max(...gauches),
+      x2 = Math.min(...droites);
+    if (x2 - x1 < 120) [x1, x2] = [moyenne(gauches), moyenne(droites)];
+    const mx = (x1 + x2) / 2;
     const long = Math.max(50, Math.min(200, Math.abs(x2 - x1) * 0.36));
     const my = fils.reduce((s, o) => s + o.p[1] + o.q[1], 0) / 2 / fils.length;
     const y = (j) => my + (j - (fils.length - 1) / 2) * 12;
@@ -71,11 +88,11 @@ export function traces() {
       const a = mx - long / 2,
         b = mx + long / 2,
         Y = y(j);
-      const h1 = Math.max(30, Math.abs(a - x1) * 0.5),
-        h2 = Math.max(30, Math.abs(x2 - b) * 0.5);
-      const j2 = o.f.paire ? fils.findIndex((x) => x !== o && x.f.paire === o.f.paire) : -1;
+      const h1 = Math.max(30, Math.abs(a - o.p[0]) * 0.5),
+        h2 = Math.max(30, Math.abs(o.q[0] - b) * 0.5);
+      const j2 = fils.findIndex((x) => x !== o && memePaire(x, o));
       let milieu = `H${b}`;
-      if (Math.abs(j2 - j) === 1 && j2 >= 0 && fils.filter((x) => x.f.paire === o.f.paire).length === 2) {
+      if (Math.abs(j2 - j) === 1 && j2 >= 0 && fils.filter((x) => memePaire(x, o)).length === 2) {
         torsade = true;
         const n = 2 * Math.max(1, Math.round(long / 44)),
           pas = long / n;
@@ -93,6 +110,8 @@ export function traces() {
     });
     faisceaux.push({
       cle,
+      commune,
+      liaisons,
       blinde: fils.length > 1 && fils.some((o) => o.f.couleur === "SH"),
       mx,
       my,
@@ -198,7 +217,12 @@ export function scene(statique) {
       ${tresse ? `<path d="${d}" stroke="#7f868c" stroke-width="${e}" stroke-dasharray="1.6 3"/>` : ""}${f.filet ? `<path d="${d}" stroke="${COULEURS[f.filet][1]}" stroke-width="${e * 0.45}" stroke-dasharray="12 9"/>` : ""}</g>`;
   }
   for (const b of faisceaux) {
-    const g = liaison(b.cle),
+    const g = b.commune || liaison(b.cle),
+      longueurs = b.liaisons.map((l) => liaison(l).longueur),
+      [min, max] = [Math.min(...longueurs), Math.max(...longueurs)],
+      texte = `${min === max ? fr(min) : `${fr(min)} à ${fr(max)}`} cm`,
+      etiquette = b.commune ? `Fils ${texte}, gaine ${fr(b.commune.longueur)} cm` : texte,
+      le = Math.max(68, etiquette.length * 6.4 + 18),
       w = b.torsade ? b.long * 0.5 : b.long - 16,
       x = b.mx - w / 2,
       y = b.my - b.h / 2,
@@ -211,8 +235,8 @@ export function scene(statique) {
       if (g.gaine === "tress") s += `<rect x="${x}" y="${y}" width="${w}" height="${b.h}" rx="${rx}" fill="url(#tresse)"/>`;
       if (nappe) for (let k = 1; k < b.h / 12; k++) s += `<path d="M${x} ${y + k * 12}h${w}" stroke="#777e85"/>`;
     }
-    s += `<rect x="${b.mx - 34}" y="${ly}" width="68" height="23" rx="5" fill="var(--panel)" stroke="var(--line)"/>
-      <text x="${b.mx}" y="${ly + 16}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${fr(g.longueur)} cm</text></g>`;
+    s += `<rect x="${b.mx - le / 2}" y="${ly}" width="${le}" height="23" rx="5" fill="var(--panel)" stroke="var(--line)"/>
+      <text x="${b.mx}" y="${ly + 16}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${etiquette}</text></g>`;
   }
   for (const c of E.S.connecteurs) s += dessinConnecteur(c, statique);
   // Code couleur au pied de chaque fil, pour rester lisible en noir et blanc
