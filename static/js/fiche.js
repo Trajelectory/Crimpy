@@ -1,0 +1,164 @@
+// Fiche d'atelier imprimable et exports.
+import {
+  E,
+  COULEURS,
+  AWG,
+  GAINES,
+  conn,
+  typeDe,
+  estEpissure,
+  repereBroche,
+  cles,
+  liaison,
+  longueurCoupe,
+  nomCouleur,
+  esc,
+  fr,
+  pluriel,
+} from "./etat.js";
+import { controler } from "./controles.js";
+import { svgPlan, cadre } from "./plan.js";
+import { face } from "./illustrations.js";
+
+const refBoitier = (t, n) => t.boitier.replace("{nn}", String(n).padStart(2, "0")).replace("{n}", n);
+// Premier contact de la série qui accepte cette section
+const contactPour = (t, awg) => t.contacts.find((c) => awg >= c.awg[0] && awg <= c.awg[1])?.ref || "";
+const SERTI = /^(dup|jst|mf)$/;
+
+export function nomenclature() {
+  const lignes = new Map(),
+    fil = new Map();
+  const ajouter = (nom, ref, q, unite = "") => {
+    const k = nom + "\n" + ref,
+      l = lignes.get(k) || { nom, ref, q: 0, unite };
+    l.q += q;
+    lignes.set(k, l);
+  };
+  for (const c of E.S.connecteurs) {
+    const t = typeDe(c);
+    if (t.style === "nu") continue;
+    ajouter(estEpissure(c) ? "Épissure, manchon et gaine thermo" : `${t.nom}, ${pluriel(c.n, "point")}`, refBoitier(t, c.n), 1);
+    if (!SERTI.test(t.style)) continue;
+    // Un contact par broche utilisée ; s'il reçoit deux fils, le plus gros décide.
+    const broches = new Map();
+    for (const f of E.S.fils)
+      for (const [id, i] of [
+        [f.de, f.deB],
+        [f.vers, f.versB],
+      ])
+        if (id === c.id) broches.set(i, Math.min(broches.get(i) ?? 99, f.awg));
+    for (const awg of broches.values()) ajouter(`Contact à sertir ${t.nom}`, contactPour(t, awg), 1);
+  }
+  for (const k of cles()) {
+    const g = liaison(k);
+    if (g.gaine !== "none") ajouter(`${GAINES[g.gaine]}, ${k.replace("|", " vers ")}`, "", g.longueur, " cm");
+  }
+  for (const f of E.S.fils) {
+    const k = `AWG ${f.awg} ${nomCouleur(f)}`;
+    fil.set(k, (fil.get(k) || 0) + longueurCoupe(f));
+  }
+  return { materiel: [...lignes.values()], fil: [...fil] };
+}
+
+export function fiche() {
+  const S = E.S,
+    pb = controler(),
+    n = nomenclature(),
+    paires = S.fils.some((f) => f.paire),
+    aVoir = S.connecteurs.filter((c) => !["nu", "epi"].includes(typeDe(c).style));
+  const bout = (id, i) => `<b>${repereBroche(conn(id), i)}</b> ${esc(conn(id).noms[i])}`;
+  return `<article class="a4">
+  <div class="tt"><div><h1>${esc(S.nom || "Sans nom")}</h1><span class="mut">Fiche d'atelier</span></div>
+    <div class="mut">${pluriel(S.connecteurs.length, "connecteur")}, ${pluriel(S.fils.length, "fil")}<br>${new Date().toLocaleDateString("fr-FR")}<br>
+    <b style="color:${pb.length ? "#bf1f1f" : "#1c7040"}">${pb.length ? pluriel(pb.length, "point") + " à revoir avant montage" : "Contrôle sans erreur"}</b></div></div>
+  ${S.connecteurs.length ? svgPlan('class="plan" role="img" aria-label="Plan du câble"') : "<p>Le plan est vide.</p>"}
+  ${pb.length ? `<section><h2>À revoir</h2><ul class="pb">${pb.map((p) => `<li>${esc(p.texte)}</li>`).join("")}</ul></section>` : ""}
+  <section><h2>Liste de coupe</h2><div class="scroll"><table><thead><tr><th>N°<th>De<th>Vers<th>Couleur<th>Section${paires ? "<th>Paire" : ""}<th>Coupe<th>Fait</tr></thead><tbody>
+  ${S.fils
+    .map(
+      (
+        f,
+        i,
+      ) => `<tr><td>${i + 1}<td>${bout(f.de, f.deB)}<td>${bout(f.vers, f.versB)}<td><span class="chip" style="background:${COULEURS[f.couleur][1]}"></span>${nomCouleur(f)}
+    <td>AWG ${f.awg}, ${fr(AWG[f.awg][0], 2)} mm²${paires ? `<td>${esc(f.paire)}` : ""}<td>${fr(longueurCoupe(f))} cm<td>☐</tr>`,
+    )
+    .join("")}</tbody></table></div>
+  <span class="mut">Coupe : longueur finie plus ${fr(S.marge)} mm à chaque bout.${paires ? " Le torsadage raccourcit les fils : prévois un peu plus." : ""}</span></section>
+  <div class="cols"><section><h2>Matériel</h2><table>${n.materiel.map((l) => `<tr><td>${esc(l.nom)}${l.ref ? `<br><span class="mut">${esc(l.ref)}</span>` : ""}<td class="q">${fr(l.q)}${l.unite}</tr>`).join("")}</table></section>
+  <section><h2>Fil à prévoir</h2><table>${n.fil.map(([k, v]) => `<tr><td>${k}<td class="q">${fr(v)} cm</tr>`).join("")}</table></section></div>
+  ${
+    aVoir.length
+      ? `<section><h2>Connecteurs vus côté fils</h2><div class="faces">${aVoir
+          .map((c) => {
+            const t = typeDe(c);
+            return `<figure>${face(t, c.n)}<figcaption><b>${c.id}</b> ${esc(t.nom)}${t.p1_verifie ? "" : '<br><span class="w">Broche 1 non vérifiée</span>'}</figcaption></figure>`;
+          })
+          .join("")}</div></section>`
+      : ""
+  }
+  ${S.notes ? `<section><h2>Notes</h2><p class="notes">${esc(S.notes)}</p></section>` : ""}</article>`;
+}
+
+// ---------- exports ----------
+export function telecharger(contenu, nom, type) {
+  const url = URL.createObjectURL(contenu instanceof Blob ? contenu : new Blob([contenu], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: nom });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+export function csv() {
+  // Une cellule qui commence par = + - @ serait lue comme une formule par Excel
+  const q = (v) => `"${(/^[=+\-@]/.test(v) ? "'" : "") + String(v).replace(/"/g, '""')}"`,
+    n = nomenclature(),
+    r = ["Liste de coupe", "N°;De;Broche;Vers;Broche;Couleur;AWG;mm2;Paire;Coupe (cm)"];
+  E.S.fils.forEach((f, i) => {
+    const a = conn(f.de),
+      b = conn(f.vers);
+    r.push(
+      [
+        i + 1,
+        repereBroche(a, f.deB),
+        q(a.noms[f.deB] || ""),
+        repereBroche(b, f.versB),
+        q(b.noms[f.versB] || ""),
+        nomCouleur(f),
+        f.awg,
+        fr(AWG[f.awg][0], 3),
+        f.paire,
+        fr(longueurCoupe(f), 2),
+      ].join(";"),
+    );
+  });
+  r.push("", "Matériel;Référence;Quantité", ...n.materiel.map((l) => [q(l.nom), q(l.ref), fr(l.q, 2) + l.unite].join(";")));
+  r.push("", "Fil;Longueur (cm)", ...n.fil.map(([k, v]) => `${k};${fr(v, 2)}`));
+  return "\ufeff" + r.join("\r\n");
+}
+export function svgAutonome() {
+  const [, , w, h] = cadre();
+  const v = "--ink:#16191c;--mute:#59626a;--line:#c9ced2;--panel:#fff;--sheet:#fff;--acc:#1456d6;--dot:#ccc;background:#fff";
+  return svgPlan(
+    `width="${Math.round(w)}" height="${Math.round(h)}" style="${v}" font-family="Barlow Semi Condensed, Barlow, Arial Narrow, sans-serif"`,
+  );
+}
+export async function png(echelle = 3) {
+  // Le PNG est dessiné à partir d'une image : elle ne voit pas les polices de la page, on les embarque.
+  const police = async (g) => {
+    const b = new Uint8Array(await (await fetch(`/static/fonts/barlow-semi-condensed-latin-${g}-normal.woff2`)).arrayBuffer());
+    let s = "";
+    b.forEach((x) => (s += String.fromCharCode(x)));
+    return `@font-face{font-family:"Barlow Semi Condensed";font-weight:${g};src:url(data:font/woff2;base64,${btoa(s)})}`;
+  };
+  const css = (await Promise.all([500, 600].map(police))).join("");
+  const svg = svgAutonome().replace("<defs>", `<style>${css}text{font-weight:500}</style><defs>`),
+    [, , w, h] = cadre();
+  const img = new Image();
+  img.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  await img.decode();
+  const c = Object.assign(document.createElement("canvas"), { width: w * echelle, height: h * echelle }),
+    x = c.getContext("2d");
+  x.fillStyle = "#fff";
+  x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error("Image trop grande"))), "image/png"));
+}

@@ -1,0 +1,166 @@
+{
+ "format": 1,
+ "rev": 1,
+ "nom": "Carte vers FTDI et capteur Qwiic",
+ "marge": 5,
+ "awg": 28,
+ "notes": "",
+ "connecteurs": [
+  {
+   "id": "J1",
+   "type": "xh",
+   "n": 8,
+   "x": 0,
+   "y": 40,
+   "flip": false,
+   "noms": [
+    "+5V",
+    "GND",
+    "TX",
+    "RX",
+    "+3V3",
+    "GND",
+    "SDA",
+    "SCL"
+   ]
+  },
+  {
+   "id": "J2",
+   "type": "dup",
+   "n": 6,
+   "x": 560,
+   "y": -60,
+   "flip": true,
+   "noms": [
+    "GND",
+    "CTS",
+    "+5V",
+    "TX",
+    "RX",
+    "DTR"
+   ]
+  },
+  {
+   "id": "J3",
+   "type": "qw",
+   "n": 4,
+   "x": 560,
+   "y": 210,
+   "flip": true,
+   "noms": [
+    "GND",
+    "+3V3",
+    "SDA",
+    "SCL"
+   ]
+  }
+ ],
+ "fils": [
+  {
+   "id": "f1",
+   "de": "J1",
+   "deB": 0,
+   "vers": "J2",
+   "versB": 2,
+   "couleur": "RD",
+   "filet": "",
+   "awg": 28,
+   "courant": 0.3,
+   "paire": ""
+  },
+  {
+   "id": "f2",
+   "de": "J1",
+   "deB": 1,
+   "vers": "J2",
+   "versB": 0,
+   "couleur": "BK",
+   "filet": "",
+   "awg": 28,
+   "courant": 0.3,
+   "paire": ""
+  },
+  {
+   "id": "f3",
+   "de": "J1",
+   "deB": 2,
+   "vers": "J2",
+   "versB": 4,
+   "couleur": "YE",
+   "filet": "",
+   "awg": 28,
+   "courant": 0,
+   "paire": ""
+  },
+  {
+   "id": "f4",
+   "de": "J1",
+   "deB": 3,
+   "vers": "J2",
+   "versB": 3,
+   "couleur": "GN",
+   "filet": "",
+   "awg": 28,
+   "courant": 0,
+   "paire": ""
+  },
+  {
+   "id": "f5",
+   "de": "J1",
+   "deB": 4,
+   "vers": "J3",
+   "versB": 1,
+   "couleur": "RD",
+   "filet": "",
+   "awg": 28,
+   "courant": 0.1,
+   "paire": ""
+  },
+  {
+   "id": "f6",
+   "de": "J1",
+   "deB": 5,
+   "vers": "J3",
+   "versB": 0,
+   "couleur": "BK",
+   "filet": "",
+   "awg": 28,
+   "courant": 0.1,
+   "paire": ""
+  },
+  {
+   "id": "f7",
+   "de": "J1",
+   "deB": 6,
+   "vers": "J3",
+   "versB": 2,
+   "couleur": "BU",
+   "filet": "",
+   "awg": 28,
+   "courant": 0,
+   "paire": ""
+  },
+  {
+   "id": "f8",
+   "de": "J1",
+   "deB": 7,
+   "vers": "J3",
+   "versB": 3,
+   "couleur": "YE",
+   "filet": "",
+   "awg": 28,
+   "courant": 0,
+   "paire": ""
+  }
+ ],
+ "liaisons": {
+  "J1|J2": {
+   "longueur": 30,
+   "gaine": "tress"
+  },
+  "J1|J3": {
+   "longueur": 15,
+   "gaine": "none"
+  }
+ }
+}

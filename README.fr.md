@@ -1,0 +1,86 @@
+# Crimpy
+
+Éditeur visuel de câbles et faisceaux sur mesure : connecteurs illustrés, câblage à la souris, contrôle d'erreurs et fiche d'atelier.
+
+*[English version](README.md)*
+
+![L'éditeur : un JST XH relié à un Dupont et à un Qwiic](docs/plan.png)
+
+## Fonctions
+
+- **Bibliothèque de connecteurs illustrés** : Dupont, IDC, JST (SH, GH, ZH, PH, XH, VH, SM), Qwiic, Molex (KK 254, Micro-Fit, Mini-Fit Jr), XT30/XT60, bornier, jack, DB9, fils nus. Tu peux créer et modifier tes propres types.
+- **Câblage à la souris**, ou automatique par nom de broche (TX et RX croisés) ou 1 pour 1.
+- **Réglages par fil** : couleur, filet, section, paire torsadée et courant, avec la chute de tension calculée. Longueur et gaine se règlent par liaison.
+- **Faisceaux à plusieurs branches et épissures.**
+- **Contrôles en direct** : court-circuit (même à travers une épissure), tensions différentes, TX sur TX, SDA/SCL inversés, section incompatible avec le contact, courant trop élevé, etc.
+- **Fiche d'atelier** : plan, liste de coupe, matériel et faces de connecteurs numérotées.
+- **Exports** : PDF (par l'impression du navigateur), SVG, PNG, CSV, JSON et YAML WireViz. Import des YAML WireViz.
+- **Local et hors ligne** : de simples fichiers JSON, sans compte ni base de données.
+
+![La fiche d'atelier, avec le plan et la liste de coupe](docs/fiche.png)
+
+## Installation
+
+Il faut Python 3.10 ou plus.
+
+**Windows** : double-clic sur `lancer.bat`. La première fois, il installe Flask et PyYAML dans `%LOCALAPPDATA%\Crimpy`.
+
+**Linux et macOS** :
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python app.py
+```
+
+Crimpy s'ouvre sur http://127.0.0.1:5080.
+
+## Avant de sertir
+
+**La position de la broche 1 n'est vérifiée pour aucun des connecteurs fournis.** Regarde la datasheet, puis règle-la une fois dans « Modifier ce type » et coche « Broche 1 vérifiée ». D'ici là, Crimpy affiche un avertissement. Même principe pour les valeurs « à confirmer ».
+
+Les contrôles aident à repérer les erreurs. Ils ne remplacent pas un test de continuité.
+
+## Souris et clavier
+
+| Action | Geste |
+|---|---|
+| Relier deux broches | Tirer de l'une à l'autre, ou cliquer les deux |
+| Relier plusieurs fils ensemble | Poser une épissure et tirer chaque fil dessus |
+| Déplacer un connecteur | Le tirer, ou flèches du clavier |
+| Zoomer, déplacer le plan | Molette, tirer le fond |
+| Supprimer | Suppr |
+| Annuler, rétablir | Ctrl+Z, Ctrl+Y |
+| Imprimer ou enregistrer en PDF | Ctrl+P |
+
+## Tes données
+
+- `cables/` : un fichier JSON par câble, enregistré automatiquement. Les câbles supprimés vont dans `cables/corbeille/`.
+- `data/mes_connecteurs.json` : les types que tu as créés ou modifiés.
+
+Git ignore les deux. Pour mettre Crimpy à jour, garde-les et remplace tout le reste.
+
+## WireViz
+
+L'import lit `connectors`, `cables` et `connections`. Il laisse de côté les images, les composants additionnels et les flèches entre connecteurs accouplés, et te le signale. L'export perd les gaines, les paires torsadées, les courants et les positions.
+
+Crimpy est un projet indépendant, sans lien avec [WireViz](https://github.com/wireviz/WireViz).
+
+## Réglages
+
+Variables d'environnement :
+
+| Variable | Rôle |
+|---|---|
+| `CRIMPY_PORT` | Port, 5080 par défaut |
+| `CRIMPY_DOSSIER` | Dossier qui contient `cables/` et `data/mes_connecteurs.json` |
+| `CRIMPY_SANS_NAVIGATEUR=1` | Ne pas ouvrir le navigateur au démarrage |
+| `CRIMPY_HOTE=0.0.0.0` avec `CRIMPY_HOTES=192.168.1.10` | Ouvrir au réseau local à cette adresse. **Il n'y a pas de mot de passe.** |
+
+## Le code
+
+La liste des fichiers et de leur rôle est dans le [README anglais](README.md#code). L'interface est en modules JavaScript simples, sans étape de compilation.
+
+## Crédits
+
+Police [Barlow](https://github.com/jpt/barlow), licence SIL Open Font License (`static/fonts/LICENCE-Barlow.txt`).

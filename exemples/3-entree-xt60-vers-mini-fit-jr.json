@@ -1,0 +1,92 @@
+{
+ "format": 1,
+ "rev": 1,
+ "nom": "Entrée XT60 vers Mini-Fit Jr",
+ "marge": 8,
+ "awg": 16,
+ "notes": "",
+ "connecteurs": [
+  {
+   "id": "J1",
+   "type": "xt60",
+   "n": 2,
+   "x": 0,
+   "y": 60,
+   "flip": false,
+   "noms": [
+    "+5V",
+    "GND"
+   ]
+  },
+  {
+   "id": "J2",
+   "type": "mf",
+   "n": 4,
+   "x": 520,
+   "y": 30,
+   "flip": true,
+   "noms": [
+    "+5V",
+    "+5V",
+    "GND",
+    "GND"
+   ]
+  }
+ ],
+ "fils": [
+  {
+   "id": "f1",
+   "de": "J1",
+   "deB": 0,
+   "vers": "J2",
+   "versB": 0,
+   "couleur": "RD",
+   "filet": "",
+   "awg": 16,
+   "courant": 6,
+   "paire": ""
+  },
+  {
+   "id": "f2",
+   "de": "J1",
+   "deB": 0,
+   "vers": "J2",
+   "versB": 1,
+   "couleur": "RD",
+   "filet": "",
+   "awg": 16,
+   "courant": 6,
+   "paire": ""
+  },
+  {
+   "id": "f3",
+   "de": "J1",
+   "deB": 1,
+   "vers": "J2",
+   "versB": 2,
+   "couleur": "BK",
+   "filet": "",
+   "awg": 16,
+   "courant": 6,
+   "paire": ""
+  },
+  {
+   "id": "f4",
+   "de": "J1",
+   "deB": 1,
+   "vers": "J2",
+   "versB": 3,
+   "couleur": "BK",
+   "filet": "",
+   "awg": 16,
+   "courant": 6,
+   "paire": ""
+  }
+ ],
+ "liaisons": {
+  "J1|J2": {
+   "longueur": 25,
+   "gaine": "tress"
+  }
+ }
+}

@@ -1,0 +1,311 @@
+"""Crimpy : éditeur local de plans de câbles et de faisceaux.
+
+Un câble = un fichier JSON dans cables/. Pas de base de données.
+Lancement : python app.py   puis http://127.0.0.1:5080
+"""
+import json
+import mimetypes
+import os
+import re
+import threading
+import unicodedata
+import webbrowser
+from datetime import datetime
+from pathlib import Path
+
+from flask import Flask, Response, abort, jsonify, render_template, request
+
+import wireviz_io
+
+# Sous Windows, le registre associe parfois .js à text/plain : le navigateur refuse alors les modules.
+mimetypes.add_type("text/javascript", ".js")
+
+BASE = Path(__file__).resolve().parent
+COULEURS = {"BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ"}
+GAINES = {"none", "tress", "thermo", "nappe"}
+STYLES = {"dup", "jst", "mf", "idc", "xt", "bor", "jack", "db9", "nu", "epi"}
+AWG = (10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32)
+RE_FICHIER = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
+RE_REPERE = re.compile(r"[A-Za-z0-9_-]{1,20}")
+VERROU = threading.Lock()
+
+
+class Invalide(ValueError):
+    """Données reçues incohérentes : renvoyé en 400 avec le message."""
+
+
+# ---------- fichiers ----------
+def lire(chemin):
+    return json.loads(Path(chemin).read_text(encoding="utf-8"))
+
+
+def ecrire(chemin, donnees):
+    """Écrit à côté puis remplace, pour ne jamais laisser un fichier à moitié écrit."""
+    chemin = Path(chemin)
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    tmp = chemin.with_suffix(".tmp")
+    tmp.write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, chemin)
+
+
+def slug(texte):
+    s = unicodedata.normalize("NFD", texte).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:60] or "cable"
+
+
+# ---------- validation ----------
+def nombre(v, mini, maxi, quoi):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not mini <= v <= maxi:
+        raise Invalide(f"{quoi} : valeur attendue entre {mini} et {maxi}")
+    return v
+
+
+def entier(v, mini, maxi, quoi):
+    return int(nombre(v, mini, maxi, quoi))
+
+
+def texte(v, maxi=200):
+    return str(v if v is not None else "")[:maxi]
+
+
+def valider_cable(d):
+    """Renvoie une copie propre du câble, ou lève Invalide."""
+    if not isinstance(d, dict):
+        raise Invalide("Câble illisible")
+    try:
+        connecteurs, broches = [], {}
+        for c in d["connecteurs"]:
+            repere = str(c["id"])
+            if not RE_REPERE.fullmatch(repere) or repere in broches:
+                raise Invalide(f"Repère de connecteur invalide ou en double : {repere}")
+            n = entier(c["n"], 1, 100, f"{repere}, nombre de broches")
+            broches[repere] = n
+            noms = [texte(x, 20) for x in c.get("noms", [])][:n]
+            connecteurs.append({
+                "id": repere, "type": texte(c["type"], 40), "n": n,
+                "x": nombre(c["x"], -1e5, 1e5, "Position"), "y": nombre(c["y"], -1e5, 1e5, "Position"),
+                "flip": bool(c.get("flip")), "noms": noms + [""] * (n - len(noms)),
+            })
+        fils, vus = [], set()
+        for f in d["fils"]:
+            fid = str(f["id"])
+            if not RE_REPERE.fullmatch(fid) or fid in vus:
+                raise Invalide(f"Identifiant de fil invalide ou en double : {fid}")
+            vus.add(fid)
+            for bout, broche in (("de", "deB"), ("vers", "versB")):
+                if f[bout] not in broches or not 0 <= f[broche] < broches[f[bout]]:
+                    raise Invalide(f"Le fil {fid} pointe sur une broche qui n'existe pas")
+            filet = f.get("filet", "")
+            if f["couleur"] not in COULEURS or (filet and filet not in COULEURS):
+                raise Invalide(f"Couleur inconnue sur le fil {fid}")
+            if f["awg"] not in AWG:
+                raise Invalide(f"Section inconnue sur le fil {fid}")
+            fils.append({
+                "id": fid, "de": f["de"], "deB": int(f["deB"]), "vers": f["vers"], "versB": int(f["versB"]),
+                "couleur": f["couleur"], "filet": filet, "awg": f["awg"],
+                "courant": nombre(f.get("courant", 0), 0, 1000, "Courant"),
+                "paire": texte(f.get("paire", ""), 1),
+            })
+        liaisons = {}
+        for cle, g in d.get("liaisons", {}).items():
+            bouts = cle.split("|")
+            if len(bouts) == 2 and all(b in broches for b in bouts):
+                liaisons[cle] = {"longueur": nombre(g["longueur"], 0.1, 1e5, "Longueur"),
+                                 "gaine": g["gaine"] if g.get("gaine") in GAINES else "none"}
+        return {
+            "format": 1, "rev": entier(d.get("rev", 0), 0, 1e12, "Révision"),
+            "nom": texte(d.get("nom"), 120), "notes": texte(d.get("notes"), 5000),
+            "marge": nombre(d.get("marge", 5), 0, 1000, "Marge"),
+            "awg": d["awg"] if d.get("awg") in AWG else 24,
+            "connecteurs": connecteurs, "fils": fils, "liaisons": liaisons,
+        }
+    except (KeyError, TypeError, AttributeError) as e:
+        raise Invalide(f"Câble incomplet ou mal formé ({e})") from e
+
+
+def valider_type(t):
+    try:
+        if not RE_FICHIER.fullmatch(t["id"]):
+            raise Invalide("Identifiant invalide")
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", t["couleur"]):
+            raise Invalide("Couleur attendue sous la forme #aabbcc")
+        if t["style"] not in STYLES:
+            raise Invalide("Style de dessin inconnu")
+        nom = texte(t["nom"], 60).strip()
+        if not nom:
+            raise Invalide("Il faut un nom")
+
+        def plage(v):
+            a, b = entier(v[0], 0, 40, "AWG"), entier(v[1], 0, 40, "AWG")
+            return [min(a, b), max(a, b)]
+
+        def option(v, maxi, quoi):
+            return None if v in (None, "") else nombre(v, 0, maxi, quoi)
+
+        lien = texte(t.get("datasheet"), 500).strip()
+        if lien and not re.match(r"https?://", lien):
+            raise Invalide("Le lien de datasheet doit commencer par http")
+        mini = entier(t["min"], 1, 100, "Broches min")
+        maxi = entier(t["max"], mini, 100, "Broches max")
+        return {
+            "id": t["id"], "nom": nom, "famille": texte(t.get("famille"), 40).strip() or "Perso",
+            "style": t["style"], "couleur": t["couleur"], "pas": nombre(t.get("pas") or 0, 0, 100, "Pas"),
+            "courant": option(t.get("courant"), 1000, "Courant"), "tension": option(t.get("tension"), 1e5, "Tension"),
+            "awg": plage(t["awg"]), "rangees": 2 if t.get("rangees") == 2 else 1, "zigzag": bool(t.get("zigzag")),
+            "min": mini, "max": maxi, "defaut": entier(t["defaut"], mini, maxi, "Broches par défaut"),
+            "verrou": bool(t.get("verrou")), "nervures": bool(t.get("nervures")),
+            "noms": [texte(x, 20) for x in t.get("noms", [])][:100],
+            "usage": texte(t.get("usage"), 500), "aspect": texte(t.get("aspect"), 500), "mots": texte(t.get("mots"), 200),
+            "boitier": texte(t.get("boitier"), 80),
+            "contacts": [{"ref": texte(c["ref"], 60), "awg": plage(c["awg"])} for c in t.get("contacts", [])][:10],
+            "verifie": bool(t.get("verifie")), "p1": t["p1"] if t.get("p1") in ("hg", "hd", "bg", "bd") else "hg",
+            "p1_verifie": bool(t.get("p1_verifie")), "datasheet": lien,
+        }
+    except (KeyError, TypeError, IndexError, AttributeError) as e:
+        raise Invalide(f"Connecteur incomplet ({e})") from e
+
+
+# ---------- application ----------
+def creer_app(dossier=None):
+    app = Flask(__name__)
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+    app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+    app.json.sort_keys = False
+    racine = Path(dossier or os.environ.get("CRIMPY_DOSSIER") or BASE)
+    cables = racine / "cables"
+    perso = racine / "data" / "mes_connecteurs.json"
+    hotes = {"127.0.0.1", "localhost"} | set(filter(None, os.environ.get("CRIMPY_HOTES", "").split(",")))
+    cables.mkdir(parents=True, exist_ok=True)
+
+    @app.before_request
+    def hote_local():
+        # Empêche un site web ouvert à côté d'atteindre l'appli par un faux nom de domaine.
+        if request.host.rsplit(":", 1)[0] not in hotes:
+            abort(403)
+
+    @app.errorhandler(Invalide)
+    def invalide(e):
+        return jsonify(erreur=str(e)), 400
+
+    @app.errorhandler(404)
+    def introuvable(_):
+        return jsonify(erreur="Introuvable"), 404
+
+    def fichier(cid):
+        if not RE_FICHIER.fullmatch(cid):
+            abort(404)
+        return cables / f"{cid}.json"
+
+    def catalogue():
+        types = {t["id"]: {**t, "perso": False} for t in lire(BASE / "data" / "connecteurs.json")}
+        for t in lire(perso) if perso.exists() else []:
+            types[t["id"]] = {**t, "perso": True, "origine": t["id"] in types}
+        return list(types.values())
+
+    def creer(donnees):
+        propre = {**valider_cable(donnees), "rev": 1}
+        with VERROU:
+            racine_nom, i = slug(propre["nom"]), 1
+            cid = racine_nom
+            while fichier(cid).exists():
+                i += 1
+                cid = f"{racine_nom}-{i}"
+            ecrire(fichier(cid), propre)
+        return {"id": cid, "cable": propre}
+
+    @app.get("/")
+    def accueil():
+        return render_template("index.html")
+
+    @app.get("/api/connecteurs")
+    def types_liste():
+        return jsonify(catalogue())
+
+    @app.put("/api/connecteurs/<tid>")
+    def type_enregistrer(tid):
+        t = valider_type({**(request.get_json() or {}), "id": tid})
+        with VERROU:
+            autres = [x for x in (lire(perso) if perso.exists() else []) if x["id"] != tid]
+            ecrire(perso, autres + [t])
+        return jsonify(catalogue())
+
+    @app.delete("/api/connecteurs/<tid>")
+    def type_supprimer(tid):
+        with VERROU:
+            ecrire(perso, [x for x in (lire(perso) if perso.exists() else []) if x["id"] != tid])
+        return jsonify(catalogue())
+
+    @app.get("/api/cables")
+    def cables_liste():
+        out = []
+        for f in sorted(cables.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+            if not RE_FICHIER.fullmatch(f.stem):
+                continue
+            try:
+                quand = datetime.fromtimestamp(f.stat().st_mtime).isoformat(timespec="minutes")
+                out.append({"id": f.stem, "modifie": quand, "cable": valider_cable(lire(f))})
+            except (ValueError, OSError) as e:
+                out.append({"id": f.stem, "erreur": str(e)})
+        exemples = [valider_cable(lire(f)) for f in sorted((BASE / "exemples").glob("*.json"))]
+        return jsonify(cables=out, exemples=exemples)
+
+    @app.post("/api/cables")
+    def cable_creer():
+        return jsonify(creer(request.get_json())), 201
+
+    @app.get("/api/cables/<cid>")
+    def cable_lire(cid):
+        f = fichier(cid)
+        if not f.exists():
+            abort(404)
+        return jsonify(id=cid, cable=valider_cable(lire(f)))
+
+    @app.put("/api/cables/<cid>")
+    def cable_enregistrer(cid):
+        propre, f = valider_cable(request.get_json()), fichier(cid)
+        with VERROU:
+            if not f.exists():
+                abort(404)
+            if lire(f).get("rev", 0) != propre["rev"]:
+                return jsonify(erreur="Ce câble a été modifié dans une autre fenêtre."), 409
+            propre["rev"] += 1
+            ecrire(f, propre)
+        return jsonify(rev=propre["rev"])
+
+    @app.delete("/api/cables/<cid>")
+    def cable_supprimer(cid):
+        f = fichier(cid)
+        if not f.exists():
+            abort(404)
+        corbeille = cables / "corbeille"
+        corbeille.mkdir(exist_ok=True)
+        os.replace(f, corbeille / f"{cid}-{datetime.now():%Y%m%d-%H%M%S}.json")
+        return jsonify(ok=True)
+
+    @app.post("/api/importer")
+    def importer():
+        recu = request.get_json() or {}
+        try:
+            cable, remarques = wireviz_io.importer(texte(recu.get("yaml"), 2_000_000), texte(recu.get("nom"), 120), catalogue())
+        except wireviz_io.ErreurImport as e:
+            raise Invalide(str(e)) from e
+        return jsonify(**creer(cable), remarques=remarques), 201
+
+    @app.get("/api/cables/<cid>/wireviz")
+    def exporter(cid):
+        f = fichier(cid)
+        if not f.exists():
+            abort(404)
+        noms = {t["id"]: t["nom"] for t in catalogue()}
+        return Response(wireviz_io.exporter(valider_cable(lire(f)), noms), mimetype="text/plain; charset=utf-8")
+
+    return app
+
+
+if __name__ == "__main__":
+    hote = os.environ.get("CRIMPY_HOTE", "127.0.0.1")
+    port = int(os.environ.get("CRIMPY_PORT", "5080"))
+    if not os.environ.get("CRIMPY_SANS_NAVIGATEUR"):
+        threading.Timer(1, webbrowser.open, [f"http://127.0.0.1:{port}"]).start()
+    print(f"Crimpy : http://127.0.0.1:{port}   (Ctrl+C pour arrêter)")
+    creer_app().run(host=hote, port=port, debug=False)

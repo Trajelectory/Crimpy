@@ -1,0 +1,141 @@
+// Contenu du panneau de droite : câble, fil ou connecteur sélectionné, et résultat des contrôles.
+import {
+  E,
+  COULEURS,
+  AWG,
+  GAINES,
+  conn,
+  fil,
+  typeDe,
+  estEpissure,
+  repereBroche,
+  cleLiaison,
+  cles,
+  liaison,
+  longueurCoupe,
+  chute,
+  esc,
+  fr,
+  pluriel,
+} from "./etat.js";
+import { controler } from "./controles.js";
+import { face, inkOn } from "./illustrations.js";
+
+export const options = (liste, valeur) =>
+  liste
+    .map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(valeur) ? "selected" : ""}>${esc(l)}</option>`)
+    .join("");
+const sections = (v) =>
+  options(
+    Object.keys(AWG).map((a) => [a, `AWG ${a} (${fr(AWG[a][0], 2)} mm²)`]),
+    v,
+  );
+
+const blocLiaison = (cle) => {
+  const g = liaison(cle);
+  return `<div class="segm"><b>${cle.replace("|", " vers ")}</b>
+    <label class="f">Longueur (cm)<span class="len"><input type="range" min="2" max="200" data-longueur="${cle}" value="${g.longueur}" aria-label="Longueur ${cle}">
+    <input type="number" min="0.5" max="100000" step="0.5" data-longueur="${cle}" value="${g.longueur}" aria-label="Longueur en cm ${cle}"></span></label>
+    <label class="f">Protection<select data-gaine="${cle}">${options(Object.entries(GAINES), g.gaine)}</select></label></div>`;
+};
+
+export function specs(t) {
+  const l = [];
+  if (t.pas) l.push(["Pas", `${fr(t.pas, 2)} mm`]);
+  if (t.courant != null) l.push(["Courant max par contact", `${fr(t.courant)} A`]);
+  if (t.tension != null) l.push(["Tension max", `${fr(t.tension)} V`]);
+  l.push(["Fils acceptés", `AWG ${t.awg[0] === t.awg[1] ? t.awg[0] : `${t.awg[0]} à ${t.awg[1]}`}`]);
+  if (t.boitier) l.push(["Boîtier", esc(t.boitier)]);
+  for (const c of t.contacts) l.push([`Contact AWG ${c.awg[0]} à ${c.awg[1]}`, esc(c.ref)]);
+  return `<dl class="kv">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}
+    <dt>Valeurs</dt><dd class="${t.verifie ? "o" : "w"}">${t.verifie ? "vérifiées" : "à confirmer"}</dd></dl>
+    ${t.datasheet ? `<a href="${esc(t.datasheet)}" target="_blank" rel="noopener">Ouvrir la datasheet</a>` : ""}`;
+}
+
+function panneauFil(f) {
+  const a = conn(f.de),
+    b = conn(f.vers);
+  return `<div><h2>Fil ${E.S.fils.indexOf(f) + 1}</h2><span class="mut">${repereBroche(a, f.deB)} ${esc(a.noms[f.deB])} vers ${repereBroche(b, f.versB)} ${esc(b.noms[f.versB])}</span></div>
+  <div class="f"><span class="mut">Couleur</span><div class="sw">${Object.entries(COULEURS)
+    .map(
+      ([k, [n, c]]) =>
+        `<button data-couleur="${k}" style="background:${c};color:${inkOn(c)}" aria-label="${n}" title="${n}" aria-pressed="${f.couleur === k}">${k}</button>`,
+    )
+    .join("")}</div></div>
+  <div class="two"><label class="f">Filet<select data-fil="filet">${options(
+    [
+      ["", "Aucun"],
+      ...Object.entries(COULEURS)
+        .filter(([k]) => k !== f.couleur)
+        .map(([k, v]) => [k, v[0]]),
+    ],
+    f.filet,
+  )}</select></label>
+  <label class="f">Paire torsadée<select data-fil="paire">${options([["", "Non"], ..."ABCDEFGH".split("").map((p) => [p, `Paire ${p}`])], f.paire)}</select></label></div>
+  <div class="two"><label class="f">Section<select data-fil="awg">${sections(f.awg)}</select></label><label class="f">Courant (A)<input type="number" min="0" max="1000" step="0.1" data-fil="courant" value="${f.courant}"></label></div>
+  <dl class="kv" id="calc"></dl>${blocLiaison(cleLiaison(f))}<button data-act="supprimer">Supprimer le fil</button>`;
+}
+
+function panneauConnecteur(c) {
+  const t = typeDe(c),
+    repere = `<label class="f">Repère<input id="repere" value="${c.id}" maxlength="20" spellcheck="false"></label>`;
+  if (estEpissure(c))
+    return `<div><h2>${c.id}, ${esc(t.nom)}</h2><span class="mut">${esc(t.usage)}</span></div>${repere}<button data-act="supprimer">Supprimer ${c.id}</button>`;
+  return `<div><h2>${c.id}, ${esc(t.nom)}</h2><span class="mut">${esc(t.usage)}</span></div>
+  ${
+    t.style === "nu"
+      ? ""
+      : `<div class="face">${face(t, c.n, E.contact)}</div>
+  <div class="seg"><button data-act="cote-fils" aria-pressed="${!E.contact}">Côté fils</button><button data-act="cote-contact" aria-pressed="${E.contact}">Côté contact</button></div>
+  ${t.p1_verifie ? "" : '<span class="mut w">Position de la broche 1 non vérifiée. Contrôle la datasheet, puis règle-la dans « Modifier ce type ».</span>'}`
+  }
+  ${t.min < t.max ? `<div class="f"><span class="mut">Nombre de broches</span><div class="step"><button data-act="moins" aria-label="Moins de broches">−</button><output>${c.n}</output><button data-act="plus" aria-label="Plus de broches">+</button></div></div>` : ""}
+  <div class="f"><span class="mut">Noms des broches</span><div class="pins">${c.noms.map((n, i) => `<span class="mut">${i + 1}</span><input data-nom="${i}" value="${esc(n)}" maxlength="12" aria-label="Nom broche ${i + 1}">`).join("")}</div></div>
+  <details><summary>Repère et caractéristiques</summary><div class="pile">${repere}${specs(t)}<button data-act="type">Modifier ce type</button></div></details>
+  <div class="two"><button data-act="retourner">Retourner</button><button data-act="dupliquer">Dupliquer</button></div><button data-act="supprimer">Supprimer ${c.id}</button>`;
+}
+
+function panneauCable() {
+  const S = E.S,
+    reels = S.connecteurs.filter((c) => !estEpissure(c)),
+    l = reels.map((c) => [c.id, c.id]);
+  return `<div><h2>Câble</h2><span class="mut">${pluriel(S.connecteurs.length, "connecteur")}, ${pluriel(S.fils.length, "fil")}</span></div>
+  ${
+    reels.length > 1
+      ? `<div class="segm"><b>Câblage automatique</b><div class="two"><select id="autoA" aria-label="Premier connecteur">${options(l, l[0][0])}</select><select id="autoB" aria-label="Second connecteur">${options(l, l[1][0])}</select></div>
+  <div class="two"><button data-act="auto-nom">Par nom</button><button data-act="auto-1">1 pour 1</button></div></div>`
+      : ""
+  }
+  ${cles().map(blocLiaison).join("")}
+  <div class="two"><label class="f">Marge par bout (mm)<input type="number" min="0" max="1000" data-cable="marge" value="${S.marge}"></label>
+  <label class="f">Section par défaut<select data-cable="awg">${sections(S.awg)}</select></label></div>
+  <label class="f">Notes<textarea data-cable="notes" rows="3" maxlength="5000">${esc(S.notes)}</textarea></label>`;
+}
+
+export function inspecteur() {
+  const f = E.sel?.t === "fil" && fil(E.sel.id),
+    c = E.sel?.t === "conn" && conn(E.sel.id);
+  return f ? panneauFil(f) : c ? panneauConnecteur(c) : panneauCable();
+}
+
+export function calculs() {
+  const f = E.sel?.t === "fil" && fil(E.sel.id);
+  if (!f) return "";
+  const dv = chute(f),
+    u = !f.courant ? "—" : dv < 1 ? `${fr(dv * 1000)} mV` : `${fr(dv, 2)} V`;
+  return `<dt>Longueur de coupe</dt><dd>${fr(longueurCoupe(f))} cm</dd><dt>Chute sur ce fil</dt><dd>${u}</dd><dt>Pertes</dt><dd>${f.courant ? `${fr(dv * f.courant * 1000, 0)} mW` : "—"}</dd>`;
+}
+
+export function controle() {
+  const p = controler(),
+    err = p.filter((x) => x.niveau === 2).length,
+    al = p.length - err;
+  const titre = [err && pluriel(err, "erreur"), al && pluriel(al, "alerte")].filter(Boolean).join(", ");
+  if (!E.S.fils.length) return '<h2>Contrôle</h2><span class="mut">Rien à contrôler pour le moment.</span>';
+  return (
+    `<h2>Contrôle${titre ? ` : ${titre}` : ""}</h2>` +
+    (p.length
+      ? `<ul>${p.map((x) => `<li><button data-aller="${x.fil}" class="${x.niveau === 2 ? "e" : "w"}">${esc(x.texte)}</button></li>`).join("")}</ul>`
+      : '<span class="o">Aucune erreur détectée</span>')
+  );
+}

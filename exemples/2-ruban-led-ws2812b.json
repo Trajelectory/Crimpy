@@ -1,0 +1,95 @@
+{
+ "format": 1,
+ "rev": 1,
+ "nom": "Ruban LED WS2812B",
+ "marge": 6,
+ "awg": 22,
+ "notes": "",
+ "connecteurs": [
+  {
+   "id": "J1",
+   "type": "bor",
+   "n": 2,
+   "x": 0,
+   "y": -50,
+   "flip": false,
+   "noms": [
+    "+5V",
+    "GND"
+   ]
+  },
+  {
+   "id": "J2",
+   "type": "xh",
+   "n": 2,
+   "x": 0,
+   "y": 130,
+   "flip": false,
+   "noms": [
+    "DATA",
+    "GND"
+   ]
+  },
+  {
+   "id": "J3",
+   "type": "sm",
+   "n": 3,
+   "x": 540,
+   "y": 20,
+   "flip": true,
+   "noms": [
+    "+5V",
+    "DATA",
+    "GND"
+   ]
+  }
+ ],
+ "fils": [
+  {
+   "id": "f1",
+   "de": "J1",
+   "deB": 0,
+   "vers": "J3",
+   "versB": 0,
+   "couleur": "RD",
+   "filet": "",
+   "awg": 22,
+   "courant": 2,
+   "paire": ""
+  },
+  {
+   "id": "f2",
+   "de": "J1",
+   "deB": 1,
+   "vers": "J3",
+   "versB": 2,
+   "couleur": "BK",
+   "filet": "",
+   "awg": 22,
+   "courant": 2,
+   "paire": ""
+  },
+  {
+   "id": "f3",
+   "de": "J2",
+   "deB": 0,
+   "vers": "J3",
+   "versB": 1,
+   "couleur": "GN",
+   "filet": "",
+   "awg": 22,
+   "courant": 0,
+   "paire": ""
+  }
+ ],
+ "liaisons": {
+  "J1|J3": {
+   "longueur": 50,
+   "gaine": "tress"
+  },
+  "J2|J3": {
+   "longueur": 40,
+   "gaine": "none"
+  }
+ }
+}

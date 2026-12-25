@@ -1,0 +1,94 @@
+{
+ "format": 1,
+ "rev": 1,
+ "nom": "Câble avec erreurs à corriger",
+ "marge": 5,
+ "awg": 26,
+ "notes": "",
+ "connecteurs": [
+  {
+   "id": "J1",
+   "type": "ph",
+   "n": 4,
+   "x": 0,
+   "y": 30,
+   "flip": false,
+   "noms": [
+    "+5V",
+    "GND",
+    "TX",
+    "RX"
+   ]
+  },
+  {
+   "id": "J2",
+   "type": "dup",
+   "n": 4,
+   "x": 520,
+   "y": 30,
+   "flip": true,
+   "noms": [
+    "GND",
+    "+3V3",
+    "TX",
+    "RX"
+   ]
+  }
+ ],
+ "fils": [
+  {
+   "id": "f1",
+   "de": "J1",
+   "deB": 0,
+   "vers": "J2",
+   "versB": 1,
+   "couleur": "RD",
+   "filet": "",
+   "awg": 26,
+   "courant": 0.5,
+   "paire": ""
+  },
+  {
+   "id": "f2",
+   "de": "J1",
+   "deB": 1,
+   "vers": "J2",
+   "versB": 0,
+   "couleur": "BK",
+   "filet": "",
+   "awg": 26,
+   "courant": 0.5,
+   "paire": ""
+  },
+  {
+   "id": "f3",
+   "de": "J1",
+   "deB": 2,
+   "vers": "J2",
+   "versB": 2,
+   "couleur": "YE",
+   "filet": "",
+   "awg": 20,
+   "courant": 0,
+   "paire": ""
+  },
+  {
+   "id": "f4",
+   "de": "J1",
+   "deB": 3,
+   "vers": "J2",
+   "versB": 3,
+   "couleur": "YE",
+   "filet": "",
+   "awg": 26,
+   "courant": 0,
+   "paire": ""
+  }
+ ],
+ "liaisons": {
+  "J1|J2": {
+   "longueur": 20,
+   "gaine": "none"
+  }
+ }
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Crimpy</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='11' height='20' rx='2' fill='%2316191c'/%3E%3Cpath d='M13 11C22 11 20 7 30 7M13 16H30M13 21C22 21 20 25 30 25' fill='none' stroke='%23d5322d' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div id="app" data-page="accueil">
+  <header>
+    <button id="mesCables">Mes câbles</button>
+    <input id="name" aria-label="Nom du câble" maxlength="120">
+    <div class="seg" role="group" aria-label="Vue"><button id="vPlan" aria-pressed="true">Plan</button><button id="vFiche" aria-pressed="false">Fiche d'atelier</button></div>
+    <span id="etat" class="mut" aria-live="polite"></span>
+    <span class="grow"></span>
+    <button id="undo">Annuler</button><button id="redo">Rétablir</button>
+    <select id="exporter" aria-label="Exporter"><option value="">Exporter…</option><option value="pdf">PDF ou impression</option><option value="svg">Plan en SVG</option><option value="png">Plan en PNG</option><option value="csv">Coupe et matériel (CSV)</option><option value="yml">YAML WireViz</option><option value="json">Projet (JSON)</option></select>
+  </header>
+  <main id="accueil">
+    <div class="ent"><h1>Mes câbles</h1><div class="row"><button id="importer">Importer un YAML WireViz</button><button id="neuf" class="pri">Nouveau câble</button></div></div>
+    <input type="file" id="fichier" accept=".yml,.yaml,.json" hidden>
+    <ul id="liste" class="projs"></ul>
+    <h2>Partir d'un exemple</h2>
+    <ul id="exemples" class="projs"></ul>
+  </main>
+  <aside id="lib" aria-label="Connecteurs">
+    <div class="top"><h2>Connecteurs</h2><input id="q" type="search" placeholder="JST, batterie, LED…" aria-label="Chercher un connecteur"><button id="nouveauType">Créer un type</button></div>
+    <div id="cards"></div>
+  </aside>
+  <section id="stage"><svg id="cv" role="group" aria-label="Plan du câble" tabindex="0"></svg>
+    <div class="float l"><span id="tip" aria-live="polite" hidden></span></div>
+    <div class="float r"><button id="zo" aria-label="Dézoomer">−</button><button id="zi" aria-label="Zoomer">+</button><button id="fit">Ajuster</button></div>
+  </section>
+  <section id="side" aria-label="Propriétés"><div id="insp"></div><div id="chk" aria-live="polite"></div></section>
+  <div id="fiche"></div>
+</div>
+<dialog id="dlg" aria-label="Fenêtre"><div id="dl"></div></dialog>
+<script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
