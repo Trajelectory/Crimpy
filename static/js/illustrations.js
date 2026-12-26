@@ -200,16 +200,16 @@ function faceForme(t, n, genre, miroir, etiquettes, retourne) {
 function isoForme(t, n, genre) {
   const f = FORMES[t.dispo],
     { W, H } = f,
-    metal = t.dispo.startsWith("rj") || t.dispo === "scart" ? shade(t.couleur, -0.2) : "#8f969c";
+    metal = f.pl || t.dispo.startsWith("rj") || t.dispo === "scart" ? shade(t.couleur, -0.2) : "#8f969c";
   const g = 1.12,
-    capot = lum(t.couleur) < 90 ? "#3a3e44" : "#34383d",
+    capot = f.pl ? t.couleur : lum(t.couleur) < 90 ? "#3a3e44" : "#34383d",
     x = W / 2 + 34,
     y = H / 2 - 36;
   const hood = (de, a, c) =>
     `<g transform="translate(${(-W * (g - 1)) / 2} ${(-H * (g - 1)) / 2})"><g transform="scale(${g})">${pile(f.d, de / g, a / g, c)}</g></g>`;
   const s =
     cable(`M${x} ${y}C${x + 34} ${y - 34} ${x + 6} ${-58} ${x + 44} ${-70}`, Math.min(15, H * 0.24)) +
-    hood(36, 13, "#23262a") +
+    hood(36, 13, f.pl ? shade(t.couleur, -0.35) : "#23262a") +
     hood(14.5, 13, capot) +
     pile(f.d, 13, 0, metal) +
     faceForme(t, n, genre, false, false);
@@ -232,6 +232,17 @@ function fiche(t, etiquettes, genre = "M") {
   if (t.dispo === "rca") {
     s += `<rect x="100" y="${y - 13}" width="34" height="26" rx="2" fill="${or}" stroke="${bo}"/><path d="M106 ${y - 13}v26M116 ${y - 13}v26" stroke="${bo}"/><rect x="134" y="${y - 4}" width="28" height="8" rx="4" fill="${or}" stroke="${bo}"/>`;
     x = [150, 116];
+  } else if (/^(bnc|sma|ufl)$/.test(t.dispo)) {
+    // Coaxiaux : BNC à baïonnette, SMA à écrou six pans, U.FL à clipser
+    const g = "#c3c9ce",
+      gb = "#737a80";
+    if (t.dispo === "bnc")
+      s += `<rect x="100" y="${y - 18}" width="52" height="36" rx="3" fill="${g}" stroke="${gb}"/>${[108, 114, 120].map((k) => `<path d="M${k} ${y - 18}v36" stroke="${gb}"/>`).join("")}<path d="M152 ${y - 6}H136Q130 ${y - 6} 130 ${y}" fill="none" stroke="${gb}" stroke-width="4"/>`;
+    else if (t.dispo === "sma")
+      s += `<rect x="100" y="${y - 16}" width="36" height="32" rx="2" fill="${or}" stroke="${bo}"/><path d="M100 ${y - 6}h36M100 ${y + 6}h36" stroke="${bo}"/><rect x="136" y="${y - 11}" width="16" height="22" fill="${or}" stroke="${bo}"/>`;
+    else s += `<rect x="100" y="${y - 6}" width="26" height="12" fill="${or}" stroke="${bo}"/><rect x="126" y="${y - 13}" width="26" height="26" rx="5" fill="${or}" stroke="${bo}"/>`;
+    s += `<rect x="152" y="${y - 2.5}" width="16" height="5" rx="2.5" fill="${or}" stroke="${bo}"/>`;
+    x = [160, 118];
   } else if (t.dispo === "banane") {
     s += `<path d="M100 ${y - 5}H112Q132 ${y - 13} 152 ${y - 5}H162Q168 ${y} 162 ${y + 5}H152Q132 ${y + 13} 112 ${y + 5}H100Z" fill="${or}" stroke="${bo}"/><path d="M114 ${y}H152M116 ${y - 4}Q132 ${y - 8} 150 ${y - 4}M116 ${y + 4}Q132 ${y + 8} 150 ${y + 4}" stroke="${bo}" fill="none"/>`;
   } else {
@@ -254,10 +265,30 @@ function fiche(t, etiquettes, genre = "M") {
       .join("");
   return `<svg viewBox="-18 10 222 84" ${etiquettes ? `role="img" aria-label="${tr("Fiche et ses contacts")}"` : 'aria-hidden="true"'}>${s}</svg>`;
 }
+const filIllu = (y, x, c = "RD") =>
+  `<path d="M-20 ${y}H${x}" stroke="${shade(COL[c][1], -0.45)}" stroke-width="10"/><path d="M-20 ${y}H${x}" stroke="${COL[c][1]}" stroke-width="8.4"/>`;
+const manchon = (t, x, l, y, h) =>
+  `<rect x="${x}" y="${y - h / 2}" width="${l}" height="${h}" rx="4" fill="${t.couleur}" stroke="${shade(t.couleur, lum(t.couleur) < 90 ? 0.35 : -0.35)}"/>`;
+const DESSINS_COSSE = {
+  embout: (t, y) =>
+    `${filIllu(y, 40)}<rect x="78" y="${y - 6}" width="58" height="12" rx="1" fill="#d5dadd" stroke="#737a80"/><path d="M82 ${y - 3}H132" stroke="#fff" stroke-width="2"/><path d="M38 ${y - 13}H62L80 ${y - 7}V${y + 7}L62 ${y + 13}H38Z" fill="${t.couleur}" stroke="${shade(t.couleur, -0.35)}"/>`,
+  embout2: (t, y) =>
+    `${filIllu(y - 9, 40)}${filIllu(y + 9, 40, "BK")}<rect x="78" y="${y - 8}" width="58" height="16" rx="1" fill="#d5dadd" stroke="#737a80"/><path d="M82 ${y - 4}H132" stroke="#fff" stroke-width="2"/><path d="M38 ${y - 21}H62L80 ${y - 9}V${y + 9}L62 ${y + 21}H38Z" fill="${t.couleur}" stroke="${shade(t.couleur, -0.35)}"/>`,
+  ronde: (t, y, genre) =>
+    genre === "M"
+      ? `${filIllu(y, 34)}<path d="M78 ${y - 6}H124Q142 ${y - 6} 142 ${y}Q142 ${y + 6} 124 ${y + 6}H78Z" fill="#c3c9ce" stroke="#737a80"/><path d="M122 ${y - 6}v12" stroke="#737a80"/>${manchon(t, 30, 52, y, 26)}`
+      : `${filIllu(y, 34)}${manchon(t, 30, 112, y, 28)}<ellipse cx="142" cy="${y}" rx="6" ry="14" fill="${shade(t.couleur, -0.25)}"/><ellipse cx="142" cy="${y}" rx="3.6" ry="8" fill="#15171a" stroke="#c3c9ce" stroke-width="1.6"/>`,
+  croco: (t, y) =>
+    `${filIllu(y, 20)}<path d="M66 ${y - 6}L92 ${y - 15}L144 ${y - 4}l-5 3l-6 -3l-5 3l-6 -3l-5 3l-6 -3l-8 1H66Z" fill="#c3c9ce" stroke="#737a80"/><path d="M66 ${y + 6}L92 ${y + 15}L144 ${y + 4}l-5 -3l-6 3l-5 -3l-6 3l-5 -3l-6 3l-8 -1H66Z" fill="#aeb5ba" stroke="#737a80"/><path d="M16 ${y - 7}Q40 ${y - 12} 66 ${y - 18}Q86 ${y - 20} 88 ${y - 13}V${y + 13}Q86 ${y + 20} 66 ${y + 18}Q40 ${y + 12} 16 ${y + 7}Z" fill="${t.couleur}" stroke="${shade(t.couleur, -0.35)}"/>`,
+  grip: (t, y) =>
+    `${filIllu(y, 14)}<rect x="10" y="${y - 13}" width="20" height="26" rx="4" fill="${shade(t.couleur, 0.2)}" stroke="#777e85"/>${manchon(t, 30, 66, y, 16)}<path d="M96 ${y - 5}L118 ${y - 3}V${y + 3}L96 ${y + 5}Z" fill="${shade(t.couleur, 0.2)}" stroke="#777e85"/><path d="M118 ${y}H140Q147 ${y} 147 ${y + 6}Q147 ${y + 11} 140 ${y + 11}" fill="none" stroke="#737a80" stroke-width="4.4"/><path d="M118 ${y}H140Q147 ${y} 147 ${y + 6}Q147 ${y + 11} 140 ${y + 11}" fill="none" stroke="#c3c9ce" stroke-width="2.6"/>`,
+};
 function cosse(t, genre) {
   const m = "#c3c9ce",
     b = "#737a80",
     y = 40;
+  const D = DESSINS_COSSE[t.dispo];
+  if (D) return `<svg viewBox="-14 8 170 64" aria-hidden="true">${D(t, y, genre)}</svg>`;
   const tete =
     t.dispo === "oeillet"
       ? `<path d="M78 ${y - 8}H92A22 22 0 1 1 92 ${y + 8}H78Z" fill="${m}" stroke="${b}"/><circle cx="112" cy="${y}" r="10.5" fill="var(--soft)" stroke="${b}"/>`
@@ -268,11 +299,27 @@ function cosse(t, genre) {
           : `<path d="M78 ${y - 8}H90V${y - 17}H140V${y + 17}H90V${y + 8}H78Z" fill="${m}" stroke="${b}"/><path d="M90 ${y - 10}H140M90 ${y + 10}H140" stroke="${b}" stroke-width="3"/>`;
   return `<svg viewBox="-14 8 170 64" aria-hidden="true"><path d="M-20 ${y}H34" stroke="#6f1512" stroke-width="12"/><path d="M-20 ${y}H34" stroke="#d5322d" stroke-width="10"/>${tete}<path d="M30 ${y - 12}Q30 ${y - 14} 34 ${y - 14}H72Q80 ${y - 14} 80 ${y - 8}V${y + 8}Q80 ${y + 14} 72 ${y + 14}H34Q30 ${y + 14} 30 ${y + 12}Z" fill="${t.couleur}" stroke="${shade(t.couleur, -0.35)}"/><path d="M42 ${y - 13}v26M66 ${y - 13}v26" stroke="${shade(t.couleur, -0.25)}"/></svg>`;
 }
+// Bout d'une nappe FFC : contacts nus, renfort bleu derrière, ruban
+function nappe(t, n, numeros, miroir) {
+  const u = numeros ? 18 : Math.max(5, Math.min(14, 130 / n)),
+    W = n * u + 12,
+    bas = numeros ? 58 : 70;
+  let s = `<path d="M0 0H${W}V${bas}H0Z" fill="${t.couleur}" stroke="${shade(t.couleur, -0.35)}"/><path d="M0 ${bas - 26}H${W}V${bas}H0Z" fill="#2a6fd6" fill-opacity=".85"/>`;
+  for (let i = 0; i < n; i++) {
+    const x = 6 + u * (i + 0.5),
+      l = u * 0.5;
+    s += `<path d="M${x} 0V${bas - 18}" stroke="${shade(t.couleur, -0.18)}" stroke-width="${l}"/><path d="M${x} ${bas - 18}V${bas - 1}" stroke="#dfe3e6" stroke-width="${l}"/>`;
+    if (numeros)
+      s += `<text x="${x}" y="${bas + 15}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${(t.p1[1] === "d") !== miroir ? n - i : i + 1}</text>`;
+  }
+  return `<svg viewBox="-4 -4 ${W + 8} ${bas + (numeros ? 24 : 8)}" ${numeros ? `role="img" aria-label="${tr("Face du connecteur, {0} contacts", n)}"` : 'aria-hidden="true"'}>${s}</svg>`;
+}
 export function iso(t, n, genre = t.genre) {
+  if (t.style === "ffc") return nappe(t, n);
   if (t.style === "forme") return isoForme(t, n, genre);
   if (t.style === "fiche") return fiche(t, false, genre);
   if (t.style === "cosse") return cosse(t, genre);
-  if (t.style === "epi") return isoEpissure(); // vue 3/4 avec les fils
+  if (t.style === "epi") return isoEpissure(t); // vue 3/4 avec les fils
   const g = geo(t, n),
     { W, H, P } = g,
     d = t.style === "xt" || t.style === "mf" ? 20 : 15,
@@ -325,7 +372,24 @@ export function iso(t, n, genre = t.genre) {
   return `<svg viewBox="${x0} ${y0} ${w} ${h}" aria-hidden="true">${s}</svg>`;
 }
 
-const isoEpissure = () =>
+const isoEpissure = (t) => (t.dispo === "wago" ? isoWago(t) : t.dispo === "bout" ? isoBout(t) : isoSoudure());
+const isoBout = (t) =>
+  `<svg viewBox="-14 8 170 64" aria-hidden="true">${filIllu(40, 158)}${manchon(t, 32, 78, 40, 26)}<path d="M50 28v24M92 28v24" stroke="${shade(t.couleur, -0.3)}" stroke-width="5"/></svg>`;
+const isoWago = (t) => {
+  const k = t.capacite,
+    W = k * 22 + 8;
+  let s = "";
+  for (let i = 0; i < k; i++) {
+    const [, c] = COL[["BN", "BU", "BK", "GY", "RD"][i]],
+      d = `M${15 + i * 22} 84V112`;
+    s += `<path d="${d}" stroke="${shade(c, -0.45)}" stroke-width="9"/><path d="${d}" stroke="${c}" stroke-width="7.4"/>`;
+  }
+  s += `<rect x="0" y="20" width="${W}" height="66" rx="5" fill="${t.couleur}" stroke="#737a80"/><rect x="5" y="25" width="${W - 10}" height="14" rx="2" fill="#aeb5ba"/>`;
+  for (let i = 0; i < k; i++)
+    s += `<rect x="${6 + i * 22}" y="44" width="18" height="32" rx="3" fill="#ee7a1c" stroke="#a04c0c"/><path d="M${9 + i * 22} 70h12M${9 + i * 22} 65h12" stroke="#a04c0c" stroke-width="1.6"/>`;
+  return `<svg viewBox="-8 12 ${W + 16} 102" aria-hidden="true">${s}</svg>`;
+};
+const isoSoudure = () =>
   `<svg viewBox="0 0 130 90" aria-hidden="true">${[
     ["RD", "M4 45H60"],
     ["RD", "M66 45C92 45 88 20 126 18"],
@@ -343,6 +407,7 @@ const isoEpissure = () =>
 // genre : celui du connecteur posé. Mâle et femelle se regardent, leurs numéros sont donc en miroir.
 export function face(t, n, coteContact = false, genre = t.genre) {
   if (t.style === "nu" || t.style === "epi") return "";
+  if (t.style === "ffc") return nappe(t, n, true, coteContact);
   if (t.style === "fiche") return fiche(t, true);
   if (t.style === "cosse") return cosse(t, genre);
   const autreGenre = t.genres && genre !== (t.genre || "M");

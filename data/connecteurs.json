@@ -36,7 +36,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "dup2",
@@ -75,7 +76,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "idc",
@@ -114,7 +116,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "courant": null,
@@ -161,7 +164,99 @@
   "max": 3,
   "defaut": 3,
   "usage": "Servomoteurs et récepteurs de modélisme.",
-  "aspect": "Boîtier Dupont 3 points. Le fil du milieu est toujours le plus."
+  "aspect": "Boîtier Dupont 3 points. Le fil du milieu est toujours le plus.",
+  "capacite": 0
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   30,
+   30
+  ],
+  "rangees": 2,
+  "zigzag": true,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "VTREF",
+   "SWDIO",
+   "GND",
+   "SWCLK",
+   "GND",
+   "SWO",
+   "NC",
+   "TDI",
+   "GND DET",
+   "NRESET"
+  ],
+  "mots": "cortex debug jtag swd arm nappe",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 1.27,
+  "genres": true,
+  "genre": "F",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": true,
+  "capacite": 0,
+  "id": "swd",
+  "nom": "IDC 1,27 (SWD, JTAG)",
+  "famille": "Prototypage",
+  "style": "idc",
+  "couleur": "#26282b",
+  "min": 10,
+  "max": 20,
+  "defaut": 10,
+  "usage": "Sondes de débogage ARM : J-Link, ST-Link, Tag-Connect.",
+  "aspect": "Comme l'IDC 2,54, deux fois plus petit. Nappe au pas 0,635 mm. Noms par défaut : Cortex Debug 10 broches."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   28,
+   32
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "fpc ecran camera flat ruban",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0.5,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "Une nappe FFC s'achète toute faite. Vérifie le pas (0,5 ou 1,0 mm) et le sens des contacts : même côté ou côtés opposés.",
+  "brochage": false,
+  "capacite": 0,
+  "id": "ffc",
+  "nom": "Nappe FFC / FPC",
+  "famille": "Prototypage",
+  "style": "ffc",
+  "couleur": "#dfe4e8",
+  "min": 4,
+  "max": 40,
+  "defaut": 10,
+  "usage": "Écrans, caméras, claviers.",
+  "aspect": "Ruban plat aux contacts apparents, à glisser dans un connecteur à verrou."
  },
  {
   "id": "sh",
@@ -208,7 +303,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "qw",
@@ -260,7 +356,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "gh",
@@ -307,7 +404,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "zh",
@@ -361,7 +459,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "ph",
@@ -415,7 +514,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "xh",
@@ -469,7 +569,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "vh",
@@ -508,7 +609,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "sm",
@@ -551,7 +653,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "courant": 3,
@@ -590,7 +693,8 @@
   "max": 15,
   "defaut": 4,
   "usage": "Petites cartes, chargeurs, électroménager.",
-  "aspect": "Pas de 2,5 mm, plus bas que le XH et sans ses nervures. En mâle sur câble, ce sont surtout des compatibles : vérifie qu'il s'emboîte avant d'en acheter un lot."
+  "aspect": "Pas de 2,5 mm, plus bas que le XH et sans ses nervures. En mâle sur câble, ce sont surtout des compatibles : vérifie qu'il s'emboîte avant d'en acheter un lot.",
+  "capacite": 0
  },
  {
   "courant": 3,
@@ -629,7 +733,8 @@
   "max": 15,
   "defaut": 4,
   "usage": "Même usage que le XH, là où ça vibre.",
-  "aspect": "Pas de 2,5 mm avec un vrai verrou. En mâle sur câble, ce sont surtout des compatibles : vérifie qu'il s'emboîte avant d'en acheter un lot."
+  "aspect": "Pas de 2,5 mm avec un vrai verrou. En mâle sur câble, ce sont surtout des compatibles : vérifie qu'il s'emboîte avant d'en acheter un lot.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -678,7 +783,59 @@
   "max": 4,
   "defaut": 4,
   "usage": "Modules capteurs Seeed Studio.",
-  "aspect": "Pas de 2,0 mm avec verrou. Ressemble au JST PH, mais ne s'y accouple pas proprement."
+  "aspect": "Pas de 2,0 mm avec verrou. Ressemble au JST PH, mais ne s'y accouple pas proprement.",
+  "capacite": 0
+ },
+ {
+  "courant": 3,
+  "tension": null,
+  "awg": [
+   22,
+   28
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": true,
+  "nervures": false,
+  "noms": [
+   "+",
+   "−"
+  ],
+  "mots": "bec batterie lipo syp syr rc",
+  "boitier": "SYP-02T-1",
+  "contacts": [
+   {
+    "ref": "BYF-001T-P0.6",
+    "awg": [
+     22,
+     28
+    ]
+   }
+  ],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 2.5,
+  "genres": true,
+  "genre": "F",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "rcy",
+  "nom": "JST RCY (BEC)",
+  "famille": "JST",
+  "style": "jst",
+  "couleur": "#c8322d",
+  "min": 2,
+  "max": 2,
+  "defaut": 2,
+  "usage": "Petites batteries RC, sorties BEC. Liaison fil à fil.",
+  "aspect": "Rouge, deux contacts, languette de verrouillage."
  },
  {
   "id": "kk",
@@ -717,7 +874,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "mc",
@@ -756,7 +914,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "mf",
@@ -795,7 +954,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "courant": 2.5,
@@ -849,7 +1009,8 @@
   "max": 15,
   "defaut": 4,
   "usage": "Batteries, ventilateurs et cartes compactes.",
-  "aspect": "Pas de 1,25 mm, sans verrou. Souvent vendu à tort comme « JST 1,25 »."
+  "aspect": "Pas de 1,25 mm, sans verrou. Souvent vendu à tort comme « JST 1,25 ».",
+  "capacite": 0
  },
  {
   "courant": 3,
@@ -888,7 +1049,8 @@
   "max": 25,
   "defaut": 4,
   "usage": "Liaisons internes, fil à carte et fil à fil.",
-  "aspect": "Pas de 2,54 mm, noir, avec verrou."
+  "aspect": "Pas de 2,54 mm, noir, avec verrou.",
+  "capacite": 0
  },
  {
   "id": "xt30",
@@ -930,7 +1092,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "xt60",
@@ -972,7 +1135,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "bor",
@@ -1011,7 +1175,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "jack",
@@ -1053,7 +1218,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1095,7 +1261,8 @@
   "max": 2,
   "defaut": 2,
   "usage": "Grosses batteries LiPo, vélos et trottinettes.",
-  "aspect": "Un XT60 en plus gros. À souder."
+  "aspect": "Un XT60 en plus gros. À souder.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1138,7 +1305,8 @@
   "max": 3,
   "defaut": 3,
   "usage": "Moteurs brushless et leurs contrôleurs.",
-  "aspect": "Trois contacts en ligne, jaune. À souder."
+  "aspect": "Trois contacts en ligne, jaune. À souder.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1181,7 +1349,8 @@
   "max": 3,
   "defaut": 3,
   "usage": "Moteurs brushless puissants.",
-  "aspect": "Le MR30 en plus gros."
+  "aspect": "Le MR30 en plus gros.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1220,7 +1389,8 @@
   "max": 16,
   "defaut": 3,
   "usage": "Alimentations, automates, cartes que l'on veut débrancher sans dévisser.",
-  "aspect": "Bornier vert à vis qui se retire d'un bloc. Vérifie le pas au pied à coulisse : 3,50 et 3,81 se confondent."
+  "aspect": "Bornier vert à vis qui se retire d'un bloc. Vérifie le pas au pied à coulisse : 3,50 et 3,81 se confondent.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1259,7 +1429,8 @@
   "max": 16,
   "defaut": 3,
   "usage": "Alimentations, automates, cartes que l'on veut débrancher sans dévisser.",
-  "aspect": "Bornier vert à vis qui se retire d'un bloc. Vérifie le pas au pied à coulisse : 3,50 et 3,81 se confondent."
+  "aspect": "Bornier vert à vis qui se retire d'un bloc. Vérifie le pas au pied à coulisse : 3,50 et 3,81 se confondent.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1298,7 +1469,324 @@
   "max": 16,
   "defaut": 3,
   "usage": "Alimentations, automates, cartes que l'on veut débrancher sans dévisser.",
-  "aspect": "Bornier vert à vis qui se retire d'un bloc. Vérifie le pas au pied à coulisse : 3,50 et 3,81 se confondent."
+  "aspect": "Bornier vert à vis qui se retire d'un bloc. Vérifie le pas au pied à coulisse : 3,50 et 3,81 se confondent.",
+  "capacite": 0
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   12,
+   16
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "+",
+   "−"
+  ],
+  "mots": "t-plug batterie lipo rc ultra",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "M",
+  "coque": false,
+  "dispo": "deans",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "deans",
+  "nom": "Deans (T-plug)",
+  "famille": "Puissance",
+  "style": "forme",
+  "couleur": "#c8322d",
+  "min": 2,
+  "max": 2,
+  "defaut": 2,
+  "usage": "Batteries et voitures RC.",
+  "aspect": "Deux lames en T, qui servent de détrompeur. À souder."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   12,
+   16
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "+",
+   "−"
+  ],
+  "mots": "batterie lipo rc bleu",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "M",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "ec3",
+  "nom": "EC3",
+  "famille": "Puissance",
+  "style": "xt",
+  "couleur": "#2a62b8",
+  "min": 2,
+  "max": 2,
+  "defaut": 2,
+  "usage": "Batteries LiPo moyennes, modélisme.",
+  "aspect": "Bleu, contacts dorés de 3,5 mm. À souder."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   8,
+   12
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "+",
+   "−"
+  ],
+  "mots": "batterie lipo rc bleu booster",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "M",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "ec5",
+  "nom": "EC5",
+  "famille": "Puissance",
+  "style": "xt",
+  "couleur": "#2a62b8",
+  "min": 2,
+  "max": 2,
+  "defaut": 2,
+  "usage": "Grosses batteries LiPo, boosters de démarrage.",
+  "aspect": "Bleu, contacts dorés de 5 mm. À souder."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   6,
+   10
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "batterie lipo 6mm",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "M",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "xt150",
+  "nom": "XT150",
+  "famille": "Puissance",
+  "style": "xt",
+  "couleur": "#f3bd16",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Très grosses batteries, vélos et drones lourds.",
+  "aspect": "Un seul contact de 6 mm par boîtier : il en faut deux par batterie, et rien n'empêche de les croiser."
+ },
+ {
+  "courant": 10,
+  "tension": 250,
+  "awg": [
+   14,
+   18
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "L",
+   "N",
+   "PE"
+  ],
+  "mots": "secteur cordon alimentation 230v c13 c14",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "F",
+  "coque": false,
+  "dispo": "iec",
+  "etiq": [
+   "L",
+   "N",
+   "PE"
+  ],
+  "fils": [
+   "BN",
+   "BU",
+   "GN/YE"
+  ],
+  "avert": "Secteur 230 V : terre toujours reliée, câble et isolants prévus pour, contrôle de continuité avant de brancher.",
+  "brochage": true,
+  "capacite": 0,
+  "id": "iec",
+  "nom": "IEC C13 / C14",
+  "famille": "Puissance",
+  "style": "forme",
+  "couleur": "#26282b",
+  "min": 3,
+  "max": 3,
+  "defaut": 3,
+  "usage": "Cordons secteur : PC, écrans, alimentations de labo.",
+  "aspect": "C13 : la femelle, côté cordon. C14 : le mâle, côté appareil ou rallonge."
+ },
+ {
+  "courant": 20,
+  "tension": 250,
+  "awg": [
+   12,
+   16
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "L",
+   "N",
+   "PE"
+  ],
+  "mots": "neutrik scene sono secteur 230v",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "powercon",
+  "etiq": [
+   "L",
+   "N",
+   "PE"
+  ],
+  "fils": [
+   "BN",
+   "BU",
+   "GN/YE"
+  ],
+  "avert": "Secteur 230 V : terre toujours reliée, câble et isolants prévus pour, contrôle de continuité avant de brancher.",
+  "brochage": true,
+  "capacite": 0,
+  "id": "powercon",
+  "nom": "powerCON",
+  "famille": "Puissance",
+  "style": "forme",
+  "couleur": "#2a62b8",
+  "min": 3,
+  "max": 3,
+  "defaut": 3,
+  "usage": "Secteur sur le matériel de scène.",
+  "aspect": "À verrouillage. Bleu pour l'entrée, gris pour la sortie. À ne jamais brancher ni débrancher en charge."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   10,
+   16
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "+",
+   "−"
+  ],
+  "mots": "anderson radio batterie pp45",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "powerpole",
+  "nom": "Anderson Powerpole",
+  "famille": "Puissance",
+  "style": "xt",
+  "couleur": "#c8322d",
+  "min": 1,
+  "max": 4,
+  "defaut": 2,
+  "usage": "Radioamateurs, batteries, distribution 12 V.",
+  "aspect": "Modules d'un contact qui s'emboîtent côte à côte. Ni mâle ni femelle : ils se branchent entre eux."
  },
  {
   "courant": null,
@@ -1345,7 +1833,8 @@
   "max": 3,
   "defaut": 3,
   "usage": "Ventilateurs réglés en tension.",
-  "aspect": "Pas de 2,54 mm, se branche aussi sur une prise 4 broches."
+  "aspect": "Pas de 2,54 mm, se branche aussi sur une prise 4 broches.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1394,7 +1883,8 @@
   "max": 4,
   "defaut": 4,
   "usage": "Ventilateurs réglés en PWM.",
-  "aspect": "Quatrième fil pour la commande PWM."
+  "aspect": "Quatrième fil pour la commande PWM.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1447,7 +1937,8 @@
   "max": 6,
   "defaut": 6,
   "usage": "Alimentation de carte graphique.",
-  "aspect": "Mini-Fit Jr noir. Fils noirs du côté du verrou."
+  "aspect": "Mini-Fit Jr noir. Fils noirs du côté du verrou.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1504,7 +1995,8 @@
   "max": 8,
   "defaut": 8,
   "usage": "Alimentation de carte graphique.",
-  "aspect": "Souvent en 6+2. Fils noirs du côté du verrou."
+  "aspect": "Souvent en 6+2. Fils noirs du côté du verrou.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1561,7 +2053,8 @@
   "max": 8,
   "defaut": 8,
   "usage": "Alimentation du processeur.",
-  "aspect": "Souvent en 4+4. Fils jaunes du côté du verrou."
+  "aspect": "Souvent en 4+4. Fils jaunes du côté du verrou.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1650,7 +2143,116 @@
   "max": 24,
   "defaut": 24,
   "usage": "Alimentation principale de carte mère.",
-  "aspect": "Mini-Fit Jr 2 × 12, souvent en 20+4."
+  "aspect": "Mini-Fit Jr 2 × 12, souvent en 20+4.",
+  "capacite": 0
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   14,
+   20
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "+12V",
+   "GND",
+   "GND",
+   "+5V"
+  ],
+  "mots": "lp4 8981 peripherique disque",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 5.08,
+  "genres": true,
+  "genre": "F",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [
+   "YE",
+   "BK",
+   "BK",
+   "RD"
+  ],
+  "avert": "",
+  "brochage": true,
+  "capacite": 0,
+  "id": "molex4",
+  "nom": "Molex 4 broches (disques)",
+  "famille": "Alimentation et ventilation PC",
+  "style": "mf",
+  "couleur": "#e9e6da",
+  "min": 4,
+  "max": 4,
+  "defaut": 4,
+  "usage": "Anciens disques durs, ventilateurs, pompes.",
+  "aspect": "Gros connecteur blanc à deux coins biseautés. Souvent appelé « Molex » tout court."
+ },
+ {
+  "courant": 4.5,
+  "tension": null,
+  "awg": [
+   18,
+   20
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "+3V3",
+   "GND",
+   "+5V",
+   "GND",
+   "+12V"
+  ],
+  "mots": "disque ssd 15 broches",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "F",
+  "coque": false,
+  "dispo": "sata",
+  "etiq": [
+   "P1",
+   "P4",
+   "P7",
+   "P10",
+   "P13"
+  ],
+  "fils": [
+   "OG",
+   "BK",
+   "RD",
+   "BK",
+   "YE"
+  ],
+  "avert": "",
+  "brochage": true,
+  "capacite": 0,
+  "id": "sata",
+  "nom": "SATA, alimentation",
+  "famille": "Alimentation et ventilation PC",
+  "style": "forme",
+  "couleur": "#26282b",
+  "min": 5,
+  "max": 5,
+  "defaut": 5,
+  "usage": "Disques durs et SSD.",
+  "aspect": "Cinq fils pour quinze contacts en L : chaque fil en alimente trois. Le numéro donné est celui du premier contact du groupe."
  },
  {
   "courant": null,
@@ -1693,7 +2295,8 @@
   "max": 3,
   "defaut": 3,
   "usage": "Micros, consoles, enceintes actives.",
-  "aspect": "Rond, métal, à verrou. Le mâle sort le signal, la femelle le reçoit."
+  "aspect": "Rond, métal, à verrou. Le mâle sort le signal, la femelle le reçoit.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1738,7 +2341,8 @@
   "max": 2,
   "defaut": 2,
   "usage": "Patchs de synthé Eurorack, micros simples.",
-  "aspect": "Une seule bague noire sur la fiche (TS)."
+  "aspect": "Une seule bague noire sur la fiche (TS).",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1785,7 +2389,8 @@
   "max": 3,
   "defaut": 3,
   "usage": "Casques, ou liaison mono symétrique (pointe = chaud, anneau = froid).",
-  "aspect": "Deux bagues noires sur la fiche (TRS)."
+  "aspect": "Deux bagues noires sur la fiche (TRS).",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1830,7 +2435,8 @@
   "max": 2,
   "defaut": 2,
   "usage": "Liaisons asymétriques, instruments.",
-  "aspect": "Une seule bague noire sur la fiche (TS)."
+  "aspect": "Une seule bague noire sur la fiche (TS).",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1877,7 +2483,8 @@
   "max": 3,
   "defaut": 3,
   "usage": "Casques, ou liaison mono symétrique (pointe = chaud, anneau = froid).",
-  "aspect": "Deux bagues noires sur la fiche (TRS)."
+  "aspect": "Deux bagues noires sur la fiche (TRS).",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1926,7 +2533,8 @@
   "max": 4,
   "defaut": 4,
   "usage": "Casques avec micro.",
-  "aspect": "Trois bagues noires (TRRS). Deux normes existent : ici CTIA, l'ancienne norme OMTP inverse masse et micro."
+  "aspect": "Trois bagues noires (TRRS). Deux normes existent : ici CTIA, l'ancienne norme OMTP inverse masse et micro.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -1971,7 +2579,8 @@
   "max": 2,
   "defaut": 2,
   "usage": "Hi-fi, vidéo composite, S/PDIF.",
-  "aspect": "Une broche centrale et une couronne."
+  "aspect": "Une broche centrale et une couronne.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2016,7 +2625,8 @@
   "max": 5,
   "defaut": 5,
   "usage": "MIDI entre synthés, vieux matériel hi-fi.",
-  "aspect": "Cinq contacts en arc de cercle. En MIDI, seuls le 2, le 4 et le 5 servent."
+  "aspect": "Cinq contacts en arc de cercle. En MIDI, seuls le 2, le 4 et le 5 servent.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2057,7 +2667,58 @@
   "max": 1,
   "defaut": 1,
   "usage": "Enceintes, appareils de mesure, alimentations de labo.",
-  "aspect": "Fiche à lamelles ressort."
+  "aspect": "Fiche à lamelles ressort.",
+  "capacite": 0
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   12,
+   18
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "1+",
+   "1-",
+   "2+",
+   "2-"
+  ],
+  "mots": "neutrik enceinte ampli sono hp",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "speakon",
+  "etiq": [
+   "1+",
+   "1-",
+   "2+",
+   "2-"
+  ],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "speakon",
+  "nom": "Speakon NL4",
+  "famille": "Audio",
+  "style": "forme",
+  "couleur": "#26282b",
+  "min": 4,
+  "max": 4,
+  "defaut": 4,
+  "usage": "Enceintes de sono.",
+  "aspect": "Rond, à verrouillage par rotation. Une enceinte simple n'utilise que 1+ et 1−."
  },
  {
   "courant": null,
@@ -2106,7 +2767,8 @@
   "max": 4,
   "defaut": 4,
   "usage": "Côté ordinateur ou chargeur.",
-  "aspect": "Rectangle plat classique. Fiche à souder."
+  "aspect": "Rectangle plat classique. Fiche à souder.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2155,7 +2817,8 @@
   "max": 4,
   "defaut": 4,
   "usage": "Imprimantes, interfaces audio, Arduino Uno.",
-  "aspect": "Presque carré, deux coins biseautés."
+  "aspect": "Presque carré, deux coins biseautés.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2206,7 +2869,8 @@
   "max": 5,
   "defaut": 5,
   "usage": "Vieux appareils photo, Arduino Nano.",
-  "aspect": "ID reste en l'air sur une fiche B."
+  "aspect": "ID reste en l'air sur une fiche B.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2257,7 +2921,8 @@
   "max": 5,
   "defaut": 5,
   "usage": "Cartes de dev, anciens téléphones.",
-  "aspect": "ID reste en l'air sur une fiche B, et va à la masse pour l'OTG."
+  "aspect": "ID reste en l'air sur une fiche B, et va à la masse pour l'OTG.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2308,7 +2973,8 @@
   "max": 5,
   "defaut": 5,
   "usage": "Fiche USB-C à souder, montée sur un petit circuit.",
-  "aspect": "L'ordre des pastilles change selon le petit circuit : suis sa sérigraphie. Résistance sur CC : 56 kΩ vers VBUS dans un câble A vers C, 5,1 kΩ vers GND côté appareil alimenté."
+  "aspect": "L'ordre des pastilles change selon le petit circuit : suis sa sérigraphie. Résistance sur CC : 56 kΩ vers VBUS dans un câble A vers C, 5,1 kΩ vers GND côté appareil alimenté.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2367,7 +3033,8 @@
   "max": 9,
   "defaut": 9,
   "usage": "Côté ordinateur, 5 Gbit/s et plus.",
-  "aspect": "Languette bleue, cinq contacts de plus au fond."
+  "aspect": "Languette bleue, cinq contacts de plus au fond.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2426,7 +3093,8 @@
   "max": 9,
   "defaut": 9,
   "usage": "Disques durs, hubs.",
-  "aspect": "L'USB-B avec un étage en plus."
+  "aspect": "L'USB-B avec un étage en plus.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2515,7 +3183,8 @@
   "max": 24,
   "defaut": 24,
   "usage": "Brochage de l'embase USB-C.",
-  "aspect": "Rangée A et rangée B, symétriques."
+  "aspect": "Rangée A et rangée B, symétriques.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2576,7 +3245,8 @@
   "max": 21,
   "defaut": 21,
   "usage": "Vieilles télés, magnétoscopes, consoles rétro en RVB.",
-  "aspect": "Vingt contacts plats et la couronne (21). Les sorties audio et vidéo d'un côté vont sur les entrées de l'autre."
+  "aspect": "Vingt contacts plats et la couronne (21). Les sorties audio et vidéo d'un côté vont sur les entrées de l'autre.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2631,7 +3301,8 @@
   "max": 15,
   "defaut": 15,
   "usage": "Écrans analogiques, bornes d'arcade.",
-  "aspect": "Trois rangées de cinq, coque en D."
+  "aspect": "Trois rangées de cinq, coque en D.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2675,7 +3346,8 @@
   "max": 4,
   "defaut": 4,
   "usage": "Vieux caméscopes et consoles.",
-  "aspect": "Mini-DIN 4 : luminance et chrominance séparées."
+  "aspect": "Mini-DIN 4 : luminance et chrominance séparées.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2754,7 +3426,8 @@
   "max": 19,
   "defaut": 19,
   "usage": "Télés, écrans, consoles.",
-  "aspect": "Dix contacts en haut, neuf en bas."
+  "aspect": "Dix contacts en haut, neuf en bas.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2835,7 +3508,8 @@
   "max": 20,
   "defaut": 20,
   "usage": "Sortie de l'ordinateur ou de la carte graphique.",
-  "aspect": "Un seul coin biseauté. Les paires sont inversées par rapport au côté écran."
+  "aspect": "Un seul coin biseauté. Les paires sont inversées par rapport au côté écran.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -2916,7 +3590,8 @@
   "max": 20,
   "defaut": 20,
   "usage": "Entrée de l'écran.",
-  "aspect": "Un seul coin biseauté. Les paires sont inversées par rapport au côté source."
+  "aspect": "Un seul coin biseauté. Les paires sont inversées par rapport au côté source.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3005,7 +3680,8 @@
   "max": 24,
   "defaut": 24,
   "usage": "Écrans numériques. Mêmes signaux que l'HDMI, donc adaptateur passif possible.",
-  "aspect": "Trois rangées de huit et une lame plate."
+  "aspect": "Trois rangées de huit et une lame plate.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3134,7 +3810,8 @@
   "max": 29,
   "defaut": 29,
   "usage": "DVI numérique et analogique sur la même prise.",
-  "aspect": "Quatre contacts autour de la lame pour le VGA."
+  "aspect": "Quatre contacts autour de la lame pour le VGA.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3191,7 +3868,8 @@
   "max": 8,
   "defaut": 8,
   "usage": "Ethernet. Câble droit : T568B des deux côtés.",
-  "aspect": "Couleurs et paires posées toutes seules quand tu relies."
+  "aspect": "Couleurs et paires posées toutes seules quand tu relies.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3248,7 +3926,8 @@
   "max": 8,
   "defaut": 8,
   "usage": "Ethernet, variante A.",
-  "aspect": "Seules les paires orange et verte changent de place."
+  "aspect": "Seules les paires orange et verte changent de place.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3287,7 +3966,55 @@
   "max": 4,
   "defaut": 4,
   "usage": "Téléphone, combinés, modems.",
-  "aspect": "Plus étroit que le RJ45."
+  "aspect": "Plus étroit que le RJ45.",
+  "capacite": 0
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   24,
+   30
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "DATA",
+   "NC",
+   "GND",
+   "+5V",
+   "CLK",
+   "NC"
+  ],
+  "mots": "clavier souris mini din",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "M",
+  "coque": true,
+  "dispo": "mdin6",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": true,
+  "capacite": 0,
+  "id": "ps2",
+  "nom": "Mini-DIN 6 (PS/2)",
+  "famille": "Réseau",
+  "style": "forme",
+  "couleur": "#2b2d31",
+  "min": 6,
+  "max": 6,
+  "defaut": 6,
+  "usage": "Anciens claviers et souris.",
+  "aspect": "Six contacts autour d'un détrompeur. Seuls 1, 3, 4 et 5 servent."
  },
  {
   "courant": null,
@@ -3326,7 +4053,8 @@
   "max": 7,
   "defaut": 4,
   "usage": "Boîtiers, fers à souder, faisceaux démontables.",
-  "aspect": "Rond, métal, à visser, 12 mm. À souder."
+  "aspect": "Rond, métal, à visser, 12 mm. À souder.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3365,7 +4093,8 @@
   "max": 9,
   "defaut": 4,
   "usage": "Boîtiers d'alimentation, CNC, bancs de test.",
-  "aspect": "Le GX12 en 16 mm."
+  "aspect": "Le GX12 en 16 mm.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3416,7 +4145,8 @@
   "max": 3,
   "defaut": 3,
   "usage": "Capteurs industriels.",
-  "aspect": "Petit connecteur à visser. Les contacts sont numérotés 1, 3 et 4."
+  "aspect": "Petit connecteur à visser. Les contacts sont numérotés 1, 3 et 4.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3455,7 +4185,8 @@
   "max": 4,
   "defaut": 4,
   "usage": "Capteurs industriels.",
-  "aspect": "Petit connecteur à visser."
+  "aspect": "Petit connecteur à visser.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3494,7 +4225,8 @@
   "max": 4,
   "defaut": 4,
   "usage": "Capteurs et réseaux d'automatisme.",
-  "aspect": "À visser, avec détrompeur. Il existe plusieurs codages (A, B, D) incompatibles entre eux."
+  "aspect": "À visser, avec détrompeur. Il existe plusieurs codages (A, B, D) incompatibles entre eux.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3533,7 +4265,248 @@
   "max": 5,
   "defaut": 5,
   "usage": "Capteurs, CANopen, DeviceNet.",
-  "aspect": "À visser, avec un contact central."
+  "aspect": "À visser, avec un contact central.",
+  "capacite": 0
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   6,
+   26
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "ferrule embout dz5ce bornier tableau",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "embout",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "embout",
+  "nom": "Embout de câblage",
+  "famille": "Embouts et jonctions",
+  "style": "cosse",
+  "couleur": "#8c9399",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Fil souple dans un bornier à vis ou à ressort.",
+  "aspect": "Petit tube étamé avec une collerette isolante. La liste de matériel donne la taille selon la section du fil."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   8,
+   24
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "twin ferrule embout double pontage",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "embout2",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 2,
+  "id": "embout2",
+  "nom": "Embout double",
+  "famille": "Embouts et jonctions",
+  "style": "cosse",
+  "couleur": "#8c9399",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Deux fils dans la même borne : pontages de tableau.",
+  "aspect": "Collerette large, pour deux fils de même section."
+ },
+ {
+  "courant": 32,
+  "tension": 450,
+  "awg": [
+   12,
+   24
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "221-412 borne levier connexion",
+  "boitier": "221-412",
+  "contacts": [],
+  "verifie": true,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "wago",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 2,
+  "id": "wago2",
+  "nom": "Wago 221, 2 entrées",
+  "famille": "Embouts et jonctions",
+  "style": "epi",
+  "couleur": "#d5d9dc",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Prolonger ou relier deux fils, démontable.",
+  "aspect": "Boîtier transparent à leviers orange. Rigide ou souple, sans outil. Dénuder sur 11 mm."
+ },
+ {
+  "courant": 32,
+  "tension": 450,
+  "awg": [
+   12,
+   24
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "221-413 borne levier connexion",
+  "boitier": "221-413",
+  "contacts": [],
+  "verifie": true,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "wago",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 3,
+  "id": "wago3",
+  "nom": "Wago 221, 3 entrées",
+  "famille": "Embouts et jonctions",
+  "style": "epi",
+  "couleur": "#d5d9dc",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Dérivation à trois fils, démontable.",
+  "aspect": "Boîtier transparent à leviers orange. Rigide ou souple, sans outil. Dénuder sur 11 mm."
+ },
+ {
+  "courant": 32,
+  "tension": 450,
+  "awg": [
+   12,
+   24
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "221-415 borne levier connexion",
+  "boitier": "221-415",
+  "contacts": [],
+  "verifie": true,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "wago",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 5,
+  "id": "wago5",
+  "nom": "Wago 221, 5 entrées",
+  "famille": "Embouts et jonctions",
+  "style": "epi",
+  "couleur": "#d5d9dc",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Dérivation à cinq fils, démontable.",
+  "aspect": "Boîtier transparent à leviers orange. Rigide ou souple, sans outil. Dénuder sur 11 mm."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   10,
+   22
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "butt splice prolongateur sertir",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "bout",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 2,
+  "id": "bout",
+  "nom": "Manchon bout à bout",
+  "famille": "Embouts et jonctions",
+  "style": "epi",
+  "couleur": "#d5322d",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Raccorder deux fils dans le prolongement l'un de l'autre.",
+  "aspect": "Tube isolé à sertir des deux côtés, parfois thermorétractable. Rouge, bleu ou jaune selon la section."
  },
  {
   "courant": null,
@@ -3572,7 +4545,8 @@
   "max": 1,
   "defaut": 1,
   "usage": "Haut-parleurs, interrupteurs, relais, batteries.",
-  "aspect": "Cosse plate à glisser. Mâle ou femelle."
+  "aspect": "Cosse plate à glisser. Mâle ou femelle.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3611,7 +4585,8 @@
   "max": 1,
   "defaut": 1,
   "usage": "Haut-parleurs, interrupteurs, relais, batteries.",
-  "aspect": "Cosse plate à glisser. Mâle ou femelle."
+  "aspect": "Cosse plate à glisser. Mâle ou femelle.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3650,7 +4625,8 @@
   "max": 1,
   "defaut": 1,
   "usage": "Haut-parleurs, interrupteurs, relais, batteries.",
-  "aspect": "Cosse plate à glisser. Mâle ou femelle."
+  "aspect": "Cosse plate à glisser. Mâle ou femelle.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3689,7 +4665,8 @@
   "max": 1,
   "defaut": 1,
   "usage": "Batteries, mise à la terre, borniers à goujon.",
-  "aspect": "Se visse, ne peut pas s'échapper. Précise le diamètre de vis dans les notes."
+  "aspect": "Se visse, ne peut pas s'échapper. Précise le diamètre de vis dans les notes.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3728,7 +4705,443 @@
   "max": 1,
   "defaut": 1,
   "usage": "Borniers à vis, sans retirer la vis.",
-  "aspect": "Ouverte sur le bout."
+  "aspect": "Ouverte sur le bout.",
+  "capacite": 0
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   10,
+   22
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "bullet ronde auto moto isolee",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "M",
+  "coque": false,
+  "dispo": "ronde",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "ronde",
+  "nom": "Cosse cylindrique",
+  "famille": "Cosses",
+  "style": "cosse",
+  "couleur": "#d5322d",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Auto, moto, liaisons démontables fil à fil.",
+  "aspect": "Cosse ronde isolée, à emboîter. Rouge, bleue ou jaune selon la section."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   14,
+   26
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "alligator crocodile cordon test",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "croco",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "croco",
+  "nom": "Pince crocodile",
+  "famille": "Mesure et radio",
+  "style": "cosse",
+  "couleur": "#c23a34",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Cordons de labo, essais rapides.",
+  "aspect": "Mâchoires dentées, souvent sous un manchon souple."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   22,
+   28
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "hook clip sonde analyseur logique pince",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "grip",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "grip",
+  "nom": "Grip-fil",
+  "famille": "Mesure et radio",
+  "style": "cosse",
+  "couleur": "#26282b",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Accrocher une patte de composant : analyseur logique, multimètre.",
+  "aspect": "Petit crochet à ressort qui sort quand on appuie."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   18,
+   30
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "SIGNAL",
+   "GND"
+  ],
+  "mots": "coaxial oscilloscope rg58 rg174 50 ohm 75",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "M",
+  "coque": false,
+  "dispo": "bnc",
+  "etiq": [
+   "centre",
+   "couronne"
+  ],
+  "fils": [],
+  "avert": "",
+  "brochage": true,
+  "capacite": 0,
+  "id": "bnc",
+  "nom": "BNC",
+  "famille": "Mesure et radio",
+  "style": "fiche",
+  "couleur": "#aeb5ba",
+  "min": 2,
+  "max": 2,
+  "defaut": 2,
+  "usage": "Oscilloscopes, générateurs de fonctions, vidéo.",
+  "aspect": "Coaxial à baïonnette, quart de tour. Existe en 50 et 75 Ω : ne mélange pas en haute fréquence."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   20,
+   30
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "SIGNAL",
+   "GND"
+  ],
+  "mots": "coaxial antenne rf wifi rp-sma",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "M",
+  "coque": false,
+  "dispo": "sma",
+  "etiq": [
+   "centre",
+   "couronne"
+  ],
+  "fils": [],
+  "avert": "",
+  "brochage": true,
+  "capacite": 0,
+  "id": "sma",
+  "nom": "SMA",
+  "famille": "Mesure et radio",
+  "style": "fiche",
+  "couleur": "#cda349",
+  "min": 2,
+  "max": 2,
+  "defaut": 2,
+  "usage": "Antennes, modules radio, mesure RF.",
+  "aspect": "Petit coaxial à visser, 50 Ω. Le RP-SMA des antennes Wi-Fi lui ressemble, mais le contact central est inversé."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   30,
+   32
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "SIGNAL",
+   "GND"
+  ],
+  "mots": "ipex ipx antenne esp32 coaxial mhf",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": false,
+  "genre": "",
+  "coque": false,
+  "dispo": "ufl",
+  "etiq": [
+   "centre",
+   "couronne"
+  ],
+  "fils": [],
+  "avert": "",
+  "brochage": true,
+  "capacite": 0,
+  "id": "ufl",
+  "nom": "U.FL (IPEX)",
+  "famille": "Mesure et radio",
+  "style": "fiche",
+  "couleur": "#cda349",
+  "min": 2,
+  "max": 2,
+  "defaut": 2,
+  "usage": "Antennes internes, ESP32, modules GPS et LTE.",
+  "aspect": "Minuscule coaxial à clipser. Achète le cordon tout fait : il ne se sertit pas à la main, et il supporte peu de branchements."
+ },
+ {
+  "courant": 13,
+  "tension": null,
+  "awg": [
+   14,
+   20
+  ],
+  "rangees": 2,
+  "zigzag": false,
+  "verrou": true,
+  "nervures": false,
+  "noms": [],
+  "mots": "etanche camion dt04 dt06 auto",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "F",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "dt",
+  "nom": "Deutsch DT",
+  "famille": "Auto et solaire",
+  "style": "jst",
+  "couleur": "#7d848a",
+  "min": 2,
+  "max": 12,
+  "defaut": 4,
+  "usage": "Engins, camions, auto : étanche.",
+  "aspect": "Gris, avec un verrou orange dans le nez. Joint par fil. Les numéros sont gravés sur le boîtier : fie-toi à eux."
+ },
+ {
+  "courant": 14,
+  "tension": null,
+  "awg": [
+   16,
+   20
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": true,
+  "nervures": false,
+  "noms": [],
+  "mots": "etanche moto te tyco auto",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "F",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": false,
+  "capacite": 0,
+  "id": "superseal",
+  "nom": "AMP Superseal 1.5",
+  "famille": "Auto et solaire",
+  "style": "jst",
+  "couleur": "#26282b",
+  "min": 1,
+  "max": 6,
+  "defaut": 2,
+  "usage": "Auto et moto : étanche.",
+  "aspect": "Noir, une rangée, un joint jaune, vert ou rouge par fil selon le diamètre de l'isolant."
+ },
+ {
+  "courant": null,
+  "tension": null,
+  "awg": [
+   18,
+   24
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [
+   "",
+   "J1850+",
+   "",
+   "GND",
+   "GND SIG",
+   "CANH",
+   "K-LINE",
+   "",
+   "",
+   "J1850-",
+   "",
+   "",
+   "",
+   "CANL",
+   "L-LINE",
+   "+12V"
+  ],
+  "mots": "diagnostic voiture can elm327 j1962",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "M",
+  "coque": false,
+  "dispo": "obd",
+  "etiq": [],
+  "fils": [],
+  "avert": "",
+  "brochage": true,
+  "capacite": 0,
+  "id": "obd",
+  "nom": "OBD-II (J1962)",
+  "famille": "Auto et solaire",
+  "style": "forme",
+  "couleur": "#26282b",
+  "min": 16,
+  "max": 16,
+  "defaut": 16,
+  "usage": "Prise diagnostic des voitures.",
+  "aspect": "Trapèze à deux rangées de huit. Les broches sans nom changent selon le constructeur."
+ },
+ {
+  "courant": 30,
+  "tension": null,
+  "awg": [
+   10,
+   14
+  ],
+  "rangees": 1,
+  "zigzag": false,
+  "verrou": false,
+  "nervures": false,
+  "noms": [],
+  "mots": "panneau photovoltaique pv etanche",
+  "boitier": "",
+  "contacts": [],
+  "verifie": false,
+  "p1": "hg",
+  "p1_verifie": false,
+  "datasheet": "",
+  "pas": 0,
+  "genres": true,
+  "genre": "F",
+  "coque": false,
+  "dispo": "",
+  "etiq": [],
+  "fils": [],
+  "avert": "Ne jamais ouvrir un MC4 en charge : l'arc en courant continu ne s'éteint pas tout seul. Coupe d'abord le circuit.",
+  "brochage": false,
+  "capacite": 0,
+  "id": "mc4",
+  "nom": "MC4 (solaire)",
+  "famille": "Auto et solaire",
+  "style": "xt",
+  "couleur": "#26282b",
+  "min": 1,
+  "max": 1,
+  "defaut": 1,
+  "usage": "Panneaux solaires.",
+  "aspect": "Un contact, étanche, se verrouille. Il faut une clé pour l'ouvrir. Ne mélange pas les marques."
  },
  {
   "id": "db9",
@@ -3777,7 +5190,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "id": "nu",
@@ -3816,7 +5230,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3855,7 +5270,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3894,7 +5310,8 @@
   "etiq": [],
   "fils": [],
   "avert": "",
-  "brochage": false
+  "brochage": false,
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3933,7 +5350,8 @@
   "max": 15,
   "defaut": 15,
   "usage": "Vieux matériel informatique, consoles audio, instruments.",
-  "aspect": "Coque métal en D, sur deux rangées."
+  "aspect": "Coque métal en D, sur deux rangées.",
+  "capacite": 0
  },
  {
   "courant": null,
@@ -3972,6 +5390,7 @@
   "max": 25,
   "defaut": 25,
   "usage": "Vieux matériel informatique, consoles audio, instruments.",
-  "aspect": "Coque métal en D, sur deux rangées."
+  "aspect": "Coque métal en D, sur deux rangées.",
+  "capacite": 0
  }
 ]

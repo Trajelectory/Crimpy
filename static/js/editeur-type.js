@@ -18,6 +18,7 @@ const STYLES = [
   ["forme", tr("Forme normalisée (USB, vidéo, rond…)")],
   ["fiche", tr("Fiche jack, RCA ou banane")],
   ["cosse", tr("Cosse")],
+  ["ffc", tr("Nappe plate FFC")],
   ["nu", tr("Sans boîtier")],
 ];
 const VIDE = {
@@ -54,6 +55,7 @@ const VIDE = {
   fils: [],
   avert: "",
   brochage: false,
+  capacite: 0,
 };
 const v = (x) => esc(x ?? "");
 const DISPOS = {
@@ -64,11 +66,19 @@ const DISPOS = {
     ["jack4", tr("Jack 4 contacts")],
     ["rca", "RCA"],
     ["banane", tr("Banane")],
+    ["bnc", "BNC"],
+    ["sma", "SMA"],
+    ["ufl", "U.FL"],
   ],
   cosse: [
     ["faston", "Faston"],
     ["oeillet", tr("Œillet")],
     ["fourche", tr("Fourche")],
+    ["ronde", tr("Cosse cylindrique")],
+    ["embout", tr("Embout de câblage")],
+    ["embout2", tr("Embout double")],
+    ["croco", tr("Pince crocodile")],
+    ["grip", tr("Grip-fil")],
   ],
 };
 
@@ -78,7 +88,7 @@ export function ouvrirEditeur(dlg, zone, type, fini) {
   const champ = (nom, titre, attr = "") => `<label class="f">${tr(titre)}<input name="${nom}" value="${v(t[nom])}" ${attr}></label>`;
   const coche = (nom, titre) =>
     `<label class="ck"><input type="checkbox" name="${nom}" ${t[nom] ? "checked" : ""}>${tr(titre)}</label>`;
-  zone.innerHTML = `<form id="ft"><h2>${neuf ? tr("Nouveau connecteur") : tr("Modifier {0}", esc(t.nom))}</h2>
+  zone.innerHTML = `<form id="ft"><h2>${neuf ? tr("Nouveau connecteur") : tr("Modifier {0}", esc(t.nom))}</h2>${neuf ? "" : `<p class="mut">${tr("Ça change le modèle, donc tous ceux déjà posés dans tes câbles. Pour en colorer un seul, sélectionne-le sur le plan.")}</p>`}
   <div class="big duo" id="apercu"></div>
   <div class="two">${champ("nom", "Nom", 'required maxlength="60"')}${champ("famille", "Famille", 'maxlength="40"')}</div>
   <div class="two"><label class="f">${tr("Dessin")}<select name="style">${options(STYLES, t.style)}</select></label><label class="f">${tr("Couleur du boîtier")}<input type="color" name="couleur" value="${v(t.couleur)}"></label></div>
@@ -148,6 +158,7 @@ export function ouvrirEditeur(dlg, zone, type, fini) {
     r.etiq = meme ? t.etiq : FICHES[r.dispo] || FORMES[r.dispo]?.etiq || [];
     r.fils = meme ? t.fils : [];
     r.avert = meme ? t.avert : "";
+    r.capacite = meme ? t.capacite : r.dispo === "embout2" ? 2 : 0;
     r.brochage = meme && t.brochage && r.noms.join() === t.noms.join();
     return r;
   };

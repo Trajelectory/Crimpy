@@ -28,6 +28,7 @@ export function nature(nom) {
   if (/^(VCC|VDD|VBAT|VIN|VBUS|VMOT|\+)$/.test(s)) return { t: "alim", v: null };
   return s ? { t: "signal", s } : { t: "inconnu" };
 }
+const SECTEUR = ["L", "N", "PE"];
 const COUPLES = [
   ["SDA", "SCL"],
   ["CANH", "CANL"],
@@ -105,6 +106,8 @@ export function controler() {
     else if (types.includes("signal") && (types.includes("alim") || types.includes("masse")))
       ajouter(1, tr("Alim ou masse sur un signal : {0} → {1} ({2})", A, B, trajet), f.id);
     else if (na.t === "signal" && nb.t === "signal") {
+      if (na.s !== nb.s && SECTEUR.includes(na.s) && SECTEUR.includes(nb.s))
+        ajouter(2, tr("Secteur : {0} relié à {1} ({2})", A, B, trajet), f.id);
       if (na.s === "DP_PWR" && nb.s === "DP_PWR")
         ajouter(2, tr("DP_PWR relié d'un bout à l'autre : les deux alimentations 3,3 V se retrouvent face à face"), f.id);
       else if (na.s === nb.s && /^(SS)?(TX|RX)/.test(na.s)) ajouter(1, tr("{0} sur {1} : TX et RX à croiser ?", A, B), f.id);
@@ -137,6 +140,14 @@ export function controler() {
       }
   }
 
+  // Un embout double reçoit deux fils, un Wago autant que de leviers. 0 : pas de limite connue.
+  for (const c of S.connecteurs) {
+    const cap = typeDe(c).capacite,
+      l = S.fils.filter((f) => f.de === c.id || f.vers === c.id);
+    if (cap && l.length > cap) ajouter(2, tr("{0} : {1} fils pour {2} places", c.id, l.length, cap), l[cap].id);
+    if (cap && !estEpissure(c)) delete usage[repereBroche(c, 0)];
+    if (typeDe(c).dispo === "embout2" && l.length === 1) ajouter(1, tr("{0} : un seul fil dans un embout double", c.id), l[0].id);
+  }
   for (const [k, l] of Object.entries(usage))
     if (l.length > 1) ajouter(1, tr("{0} fils dans le contact {1} : double sertissage, ou épissure à ajouter", l.length, k), l[1]);
   for (const c of S.connecteurs) {

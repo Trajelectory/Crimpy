@@ -11,11 +11,14 @@
 ## Fonctions
 
 - **En français et en anglais** : la langue se choisit sur la page d'accueil.
-- **81 types de connecteurs illustrés**, avec recherche et favoris :
-  - Dupont mâle et femelle, IDC, JST, Molex, Qwiic, Grove
-  - XT30/60/90, MR30/60, borniers à vis et débrochables, cosses
-  - Alimentation PC (ATX, EPS, PCIe) et ventilateurs
-  - Audio (XLR, jacks, RCA, DIN/MIDI), GX12/GX16, M8, M12
+- **111 types de connecteurs illustrés**, avec recherche et favoris :
+  - Dupont mâle et femelle, IDC, JST, Molex, Qwiic, Grove, SWD, FFC
+  - XT, EC3/EC5, Deans, MR30/60, Powerpole, borniers à vis et débrochables, secteur (IEC, powerCON)
+  - Embouts simples et doubles, cosses, manchons bout à bout, Wago 221
+  - BNC, SMA, U.FL, pinces crocodile et grip-fils
+  - Alimentation PC (ATX, EPS, PCIe, SATA, Molex 4 broches) et ventilateurs
+  - Audio (XLR, jacks, RCA, DIN/MIDI, Speakon), GX12/GX16, M8, M12
+  - Auto et solaire : Deutsch DT, Superseal, OBD-II, MC4
   - USB (A, B, Mini, Micro, C), VGA, Péritel, S-Vidéo, RJ45, Sub-D
   - HDMI, DisplayPort, DVI et USB 3, en brochage de référence seulement
 - **Tes propres types** : à créer, ou à partir de ceux fournis.

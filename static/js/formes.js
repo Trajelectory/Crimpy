@@ -137,6 +137,59 @@ export const FORMES = {
     ],
     cle: "bas",
   },
+  mdin6: {
+    nom: "Mini-DIN 6",
+    W: 74,
+    H: 74,
+    d: rond(37),
+    P: [
+      [47, 54],
+      [27, 54],
+      [57, 36],
+      [17, 36],
+      [49, 18],
+      [25, 18],
+    ],
+    cle: "bas",
+  },
+  // pl : boîtier en plastique, sans coque métal
+  sata: { nom: "SATA, alimentation", W: 236, H: 40, d: "M0 0H236V40H222V26H14V40H0Z", P: ligne(5, 38, 40, 13), plat: 1, pl: 1 },
+  deans: {
+    nom: "Deans (T)",
+    W: 88,
+    H: 40,
+    d: rect(88, 40, 5),
+    P: [
+      [24, 20],
+      [62, 20],
+    ],
+    plat: 1,
+    pl: 1,
+  },
+  iec: {
+    nom: "IEC C13 / C14",
+    W: 110,
+    H: 78,
+    d: "M20 0H90L110 20V78H0V20Z",
+    P: [
+      [82, 52],
+      [28, 52],
+      [55, 26],
+    ],
+    plat: 1,
+    pl: 1,
+  },
+  speakon: { nom: "Speakon NL4", W: 78, H: 78, d: rond(39), P: cercle([315, 45, 135, 225], 21, 39, 39), cle: "haut", pl: 1 },
+  powercon: { nom: "powerCON", W: 78, H: 78, d: rond(39), P: cercle([300, 60, 180], 20, 39, 39), cle: "haut", pl: 1 },
+  obd: {
+    nom: "OBD-II",
+    W: 200,
+    H: 72,
+    d: "M6 0H194Q200 0 199 6L186 66Q184 72 178 72H22Q16 72 14 66L1 6Q0 0 6 0Z",
+    P: [...ligne(8, 27, 21, 20), ...ligne(8, 27, 21, 52)],
+    plat: 1,
+    pl: 1,
+  },
   gx: { nom: "Rond à n contacts (GX)", W: 72, H: 72, d: rond(36), P: couronne, cle: "haut" },
   m8_3: { nom: "M8, 3 contacts", ...M12([120, 240, 0]), etiq: ["1", "3", "4"] },
   m8_4: { nom: "M8, 4 contacts", ...M12([125, 55, 235, 305]) },
@@ -158,8 +211,11 @@ export const FICHES = {
   jack4: ["T", "R1", "R2", "S"],
   rca: ["+", "⏚"],
   banane: ["1"],
+  bnc: ["+", "⏚"],
+  sma: ["+", "⏚"],
+  ufl: ["+", "⏚"],
 };
-export const COSSES = ["faston", "oeillet", "fourche"];
+export const COSSES = ["faston", "oeillet", "fourche", "ronde", "embout", "embout2", "croco", "grip"];
 export const contacts = (dispo, n) => {
   const f = FORMES[dispo];
   return typeof f.P === "function" ? f.P(n) : f.P;

@@ -21,6 +21,7 @@ import {
 } from "./etat.js";
 import { tr } from "./langue.js";
 import { shade, lum, inkOn } from "./illustrations.js";
+import { FORMES } from "./formes.js";
 
 export const ROW = 30; // hauteur d'une broche
 export const LARGEUR = 162; // bout qui s'emboîte compris
@@ -124,6 +125,15 @@ export function traces() {
   return { chemins, faisceaux };
 }
 
+function corpsEpissure(t) {
+  if (t.dispo === "bout")
+    return `<rect x="3" y="6" width="46" height="18" rx="4" fill="${t.couleur}" stroke="${shade(t.couleur, -0.38)}"/><path d="M14 6v18M38 6v18" stroke="${shade(t.couleur, -0.3)}" stroke-width="3"/>`;
+  if (t.dispo === "wago") {
+    const l = 42 / t.capacite;
+    return `<rect x="3" y="3" width="46" height="24" rx="3" fill="${t.couleur}" stroke="#737a80"/>${Array.from({ length: t.capacite }, (_, i) => `<rect x="${5.6 + i * l}" y="10" width="${l - 1.2}" height="14" rx="1.5" fill="#ee7a1c" stroke="#a04c0c" stroke-width=".8"/>`).join("")}`;
+  }
+  return '<rect x="3" y="5" width="46" height="20" rx="8" fill="#2a2d31" stroke="#777e85"/><path d="M10 10H42" stroke="#5c636a" stroke-width="2"/>';
+}
 function dessinEpissure(c, statique) {
   const choisi = !statique && E.sel?.t === "conn" && E.sel.id === c.id,
     arme = E.arme?.id === c.id;
@@ -132,7 +142,7 @@ function dessinEpissure(c, statique) {
     ${choisi ? '<rect x="-14" y="-24" width="80" height="60" rx="8" fill="none" stroke="var(--acc)" stroke-width="2"/>' : ""}
     <rect x="0" y="-20" width="52" height="20" fill="transparent"/>
     <text x="26" y="-6" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${c.id}</text>
-    <rect x="3" y="5" width="46" height="20" rx="8" fill="#2a2d31" stroke="#777e85"/><path d="M10 10H42" stroke="#5c636a" stroke-width="2"/>
+    ${corpsEpissure(typeDe(c))}
     ${[0, 52].map((x) => `<g ${attr(!statique)} class="${arme ? "armed" : ""}"><circle cx="${x}" cy="15" r="13" fill="transparent"/><circle class="ring" cx="${x}" cy="15" r="5" fill="var(--sheet)" stroke="var(--mute)" stroke-width="1.6"/></g>`).join("")}
   </g>`;
 }
@@ -154,9 +164,25 @@ function dessinBout(t, genre, H, ys, trait) {
     male = genre === "M",
     boite = (x, y, w, h, fond, bord, r = 2) =>
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fond}" stroke="${bord}"/>`;
+  if (t.style === "ffc")
+    return `${boite(4, 1, 31, H - 2, "#3f7fe0", "#1d4fa0", 0)}${ys.map((y) => `<path d="M4 ${y}H${BOUT}" stroke="#eef1f3" stroke-width="10"/>`).join("")}`;
   if (t.style === "dup") return male ? ys.map((y) => tige(y, 0)).join("") : ys.map((y) => trou(y, 0)).join("");
   if (t.style === "cosse") {
     const y = H / 2;
+    if (/^embout/.test(t.dispo)) {
+      const h = t.dispo === "embout2" ? 15 : 10;
+      return `${boite(1, y - h / 2, 34, h, METAL, METAL_BORD, 1)}<path d="M4 ${y - h / 4}H30" stroke="#fff" stroke-width="1.6"/>`;
+    }
+    if (t.dispo === "ronde")
+      return male
+        ? `<path d="M${BOUT} ${y - 5}H8Q1 ${y - 5} 1 ${y}Q1 ${y + 5} 8 ${y + 5}H${BOUT}Z" fill="${METAL}" stroke="${METAL_BORD}"/><path d="M11 ${y - 5}v10" stroke="${METAL_BORD}"/>`
+        : `${boite(4, y - 10, 31, 20, c, trait)}<rect x="4" y="${y - 5}" width="22" height="10" fill="${NOIR}" stroke="${METAL}"/>`;
+    if (t.dispo === "croco")
+      return [-1, 1]
+        .map((k) => `<path d="M${BOUT} ${y + k * 2}V${y + k * 11}L24 ${y + k * 11}L1 ${y + k * 4}l3 ${-k * 3}l3 ${k * 3}l3 ${-k * 3}l3 ${k * 3}l3 ${-k * 3}l3 ${k * 3}Z" fill="${METAL}" stroke="${METAL_BORD}"/>`)
+        .join("");
+    if (t.dispo === "grip")
+      return [5, 3].map((l, i) => `<path d="M${BOUT} ${y}H9Q3 ${y} 3 ${y + 5}Q3 ${y + 10} 9 ${y + 10}" fill="none" stroke="${i ? METAL : METAL_BORD}" stroke-width="${l}"/>`).join("");
     if (t.dispo === "oeillet")
       return `<path d="M${BOUT} ${y - 5}H24V${y + 5}H${BOUT}Z" fill="${METAL}"/><circle cx="14" cy="${y}" r="9" fill="none" stroke="${METAL_BORD}" stroke-width="9"/><circle cx="14" cy="${y}" r="9" fill="none" stroke="${METAL}" stroke-width="7"/>`;
     if (t.dispo === "fourche")
@@ -170,17 +196,20 @@ function dessinBout(t, genre, H, ys, trait) {
     if (!male) return `${boite(6, y - 13, 28, 26, METAL, METAL_BORD)}<rect x="6" y="${y - 6}" width="24" height="12" fill="${NOIR}"/>`;
     if (t.style === "jack") return `${boite(2, y - 7, 32, 14, METAL, METAL_BORD, 1)}<rect x="2" y="${y - 3}" width="7" height="6" fill="${NOIR}"/>`;
     if (t.dispo === "rca") return `${tige(y, 0, 18, 8)}${boite(14, y - 12, 20, 24, OR, OR_BORD)}`;
+    if (t.dispo === "bnc") return `${tige(y, 0, 12, 4)}${boite(9, y - 13, 26, 26, METAL, METAL_BORD)}<path d="M9 ${y + 4}H18Q22 ${y + 4} 22 ${y - 1}" fill="none" stroke="${METAL_BORD}" stroke-width="3"/>`;
+    if (t.dispo === "sma") return `${tige(y, 0, 12, 4)}${boite(9, y - 11, 26, 22, OR, OR_BORD)}<path d="M9 ${y - 4}H${BOUT}M9 ${y + 4}H${BOUT}" stroke="${OR_BORD}"/>`;
+    if (t.dispo === "ufl") return `${boite(16, y - 4, 18, 8, OR, OR_BORD, 1)}${boite(3, y - 9, 16, 18, OR, OR_BORD, 4)}`;
     if (t.dispo === "banane")
       return `<path d="M${BOUT} ${y - 4}H28Q17 ${y - 10} 6 ${y - 4}Q1 ${y} 6 ${y + 4}Q17 ${y + 10} 28 ${y + 4}H${BOUT}Z" fill="${OR}" stroke="${OR_BORD}"/>`;
     const bagues = { jack2: [13], jack3: [13, 21], jack4: [12, 19, 26] }[t.dispo] || [];
     return `<path d="M${BOUT} ${y - 6}H10L8 ${y - 4}L1 ${y - 1.5}V${y + 1.5}L8 ${y + 4}L10 ${y + 6}H${BOUT}Z" fill="${OR}" stroke="${OR_BORD}"/>${bagues.map((x) => `<rect x="${x}" y="${y - 6.5}" width="2.6" height="13" fill="${NOIR}"/>`).join("")}`;
   }
   // Fiches à coque métal : USB, HDMI, Sub-D, XLR, ronds…
-  if (t.style === "db9" || (t.style === "forme" && !/^rj/.test(t.dispo)))
+  if (t.style === "db9" || (t.style === "forme" && !/^rj/.test(t.dispo) && !FORMES[t.dispo]?.pl))
     return male
       ? `${boite(4, 4, 31, H - 8, METAL, METAL_BORD)}<path d="M8 8H${BOUT}" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`
       : `${boite(16, 1, 19, H - 2, METAL, METAL_BORD)}<rect x="16" y="6" width="13" height="${H - 12}" fill="${NOIR}"/>`;
-  if (t.style === "forme")
+  if (/^rj/.test(t.dispo))
     return `${boite(3, 3, 32, H - 6, shade(c, 0.1), trait)}${ys.map((y) => `<path d="M6 ${y}H22" stroke="${OR}" stroke-width="3"/>`).join("")}`;
   if (male)
     // Collerette vue en coupe : on voit les broches au fond
@@ -194,7 +223,7 @@ function dessinConnecteur(c, statique) {
     H = hauteur(c),
     f = c.flip,
     X = (x) => (f ? LARGEUR - x : x), // tout est pensé fils à droite, puis retourné
-    genre = genreDe(c) || (t.style === "forme" ? "M" : "F"),
+    genre = genreDe(c) || (/^(forme|fiche)$/.test(t.style) ? "M" : "F"),
     nu = t.style === "nu",
     plein = (t.style === "dup" && genre === "F") || t.style === "bor" || c.type === "gen",
     aBout = !nu && !(t.style === "bor" && !t.genres) && c.type !== "gen",

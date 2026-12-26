@@ -28,6 +28,14 @@ import { face } from "./illustrations.js";
 const refBoitier = (t, n) => t.boitier.replace("{nn}", String(n).padStart(2, "0")).replace("{n}", n);
 // Premier contact de la série qui accepte cette section
 const contactPour = (t, awg) => t.contacts.find((c) => awg >= c.awg[0] && awg <= c.awg[1])?.ref || "";
+// Taille normalisée d'embout pour une section AWG, avec 10 % de tolérance : AWG 18 (0,82 mm²) entre dans un 0,75.
+const TAILLES = [0.14, 0.25, 0.34, 0.5, 0.75, 1, 1.5, 2.5, 4, 6, 10, 16];
+function tailleEmbout(c) {
+  const l = E.S.fils.filter((f) => f.de === c.id || f.vers === c.id).map((f) => AWG[f.awg][0]);
+  if (!/^embout/.test(typeDe(c).dispo) || !l.length) return "";
+  const mm2 = TAILLES.find((x) => x >= Math.max(...l) * 0.9);
+  return `, ${typeDe(c).capacite === 2 ? "2 × " : ""}${fr(mm2, 2)} mm²`;
+}
 const SERTI = /^(dup|jst|mf)$/;
 
 export function nomenclature() {
@@ -44,7 +52,7 @@ export function nomenclature() {
     if (t.style === "nu") continue;
     const refs = !t.genres || genreDe(c) === t.genre; // les références du catalogue sont celles du genre par défaut
     ajouter(
-      estEpissure(c) ? tr("Épissure, manchon et gaine thermo") : `${nomType(c)}${t.max > 1 ? `, ${pluriel(c.n, "point")}` : ""}`,
+      estEpissure(c) && !t.dispo ? tr("Épissure, manchon et gaine thermo") : `${nomType(c)}${c.couleur ? `, ${COULEURS[c.couleur][0]}` : ""}${tailleEmbout(c)}${t.max > 1 ? `, ${pluriel(c.n, "point")}` : ""}`,
       refs ? refBoitier(t, c.n) : "",
       1,
     );

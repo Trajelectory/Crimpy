@@ -10,11 +10,14 @@ Visual editor for custom cables and wiring harnesses: illustrated connectors, dr
 
 ## Features
 
-- **81 illustrated connector types**, searchable, with favourites:
-  - Dupont (male and female), IDC, JST, Molex, Qwiic, Grove
-  - XT30/60/90, MR30/60, screw and pluggable terminals, crimp lugs
-  - PC power (ATX, EPS, PCIe) and fans
-  - Audio (XLR, jacks, RCA, DIN/MIDI), GX12/GX16, M8, M12
+- **111 illustrated connector types**, searchable, with favourites:
+  - Dupont (male and female), IDC, JST, Molex, Qwiic, Grove, SWD, FFC
+  - XT, EC3/EC5, Deans, MR30/60, Powerpole, screw and pluggable terminals, mains (IEC, powerCON)
+  - Wire ferrules (single and twin), crimp lugs, butt splices, Wago 221
+  - BNC, SMA, U.FL, crocodile and hook clips
+  - PC power (ATX, EPS, PCIe, SATA, Molex 4-pin) and fans
+  - Audio (XLR, jacks, RCA, DIN/MIDI, Speakon), GX12/GX16, M8, M12
+  - Automotive and solar: Deutsch DT, Superseal, OBD-II, MC4
   - USB (A, B, Mini, Micro, C), VGA, SCART, S-Video, RJ45, Sub-D
   - HDMI, DisplayPort, DVI and USB 3, as pinout references only
 - **Your own types**: create one, or edit any of those supplied.

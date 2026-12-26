@@ -11,6 +11,7 @@ import {
   fil,
   typeDe,
   estEpissure,
+  seColore,
   repereBroche,
   cleLiaison,
   cles,
@@ -124,13 +125,21 @@ function panneauFil(f) {
   }`;
 }
 
+// Pastilles de couleur d'un connecteur. La première rend celle du catalogue.
+export const teintesConn = (t, choisie) =>
+  `<div class="f"><span class="mut">${tr("Couleur")}</span><div class="sw">${TEINTES.map(
+    ([k, [n, c]]) =>
+      `<button data-teinte="${k}" style="background:${c};color:${inkOn(c)}" aria-label="${n}" title="${n}" aria-pressed="${choisie === k}">${k}</button>`,
+  ).join("")}</div><button data-teinte="" aria-pressed="${!choisie}">${tr("Couleur d'origine")}</button></div>`;
+
 function panneauConnecteur(c) {
   const t = typeDe(c),
     repere = `<label class="f">${tr("Repère")}<input id="repere" value="${c.id}" maxlength="20" spellcheck="false"></label>`;
   if (estEpissure(c))
-    return `<div><h2>${c.id}, ${esc(t.nom)}</h2><span class="mut">${esc(t.usage)}</span></div>${repere}<button data-act="supprimer">${tr("Supprimer {0}", c.id)}</button>`;
+    return `<div><h2>${c.id}, ${esc(t.nom)}</h2><span class="mut">${esc(t.usage)}</span></div>${repere}${seColore(t) ? teintesConn(t, c.couleur) : ""}${t.dispo ? specs(t) : ""}<button data-act="supprimer">${tr("Supprimer {0}", c.id)}</button>`;
   return `<div><h2>${c.id}, ${esc(t.nom)}</h2><span class="mut">${esc(t.usage)}</span></div>
   ${t.avert ? `<p class="avert">${esc(t.avert)}</p>` : ""}
+  ${seColore(t) ? teintesConn(t, c.couleur) : ""}
   ${t.genres ? `<label class="f">${tr("Genre")}<select data-conn="genre">${options(Object.entries(GENRES), genreDe(c))}</select></label>` : ""}
   ${
     t.style === "nu" || t.style === "cosse"
@@ -145,7 +154,7 @@ function panneauConnecteur(c) {
   ${t.coque ? `<label class="ck"><input type="checkbox" data-conn="coque" ${c.coque ? "checked" : ""}>${tr("Coque reliable à la tresse")}</label>` : ""}
   ${c.n > 4 ? `<label class="ck"><input type="checkbox" data-conn="compact" ${c.compact ? "checked" : ""}>${tr("Masquer les broches libres")}</label>` : ""}
   <div class="f"><span class="mut">${tr("Noms des broches")}</span><div class="pins">${c.noms.map((n, i) => `<span class="mut">${esc(numero(c, i))}</span><input data-nom="${i}" value="${esc(n)}" maxlength="12" aria-label="${tr("Nom broche {0}", i + 1)}">`).join("")}</div></div>
-  <details><summary>${tr("Repère et caractéristiques")}</summary><div class="pile">${repere}${specs(t, genreDe(c))}<button data-act="type">${tr("Modifier ce type")}</button></div></details>
+  <details><summary>${tr("Repère et caractéristiques")}</summary><div class="pile">${repere}${seColore(t) ? "" : teintesConn(t, c.couleur)}${specs(t, genreDe(c))}<button data-act="type">${tr("Modifier ce type")}</button></div></details>
   <div class="two"><button data-act="retourner">${tr("Retourner")}</button><button data-act="dupliquer">${tr("Dupliquer")}</button></div><button data-act="supprimer">${tr("Supprimer {0}", c.id)}</button>`;
 }
 

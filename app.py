@@ -25,17 +25,18 @@ from langue import LANGUES, dico, tr, traduire_cable, traduire_type
 # Sous Windows, le registre associe parfois .js à text/plain : le navigateur refuse alors les modules.
 mimetypes.add_type("text/javascript", ".js")
 
-VERSION = "1.3.0"
+VERSION = "1.4.1"
 BASE = Path(__file__).resolve().parent
 EXE = getattr(sys, "frozen", False)  # vrai dans Crimpy.exe : BASE est alors un dossier temporaire
 COULEURS = {"BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ", "SH"}  # SH : tresse de blindage
 GAINES = {"none", "tress", "thermo", "nappe"}
-STYLES = {"dup", "jst", "mf", "idc", "xt", "bor", "jack", "db9", "nu", "epi", "forme", "fiche", "cosse"}
+STYLES = {"dup", "jst", "mf", "idc", "xt", "bor", "jack", "db9", "nu", "epi", "forme", "fiche", "cosse", "ffc"}
 RE_FORMES = re.compile(r"(\w+): \{\s*nom:")  # la liste des formes vit dans static/js/formes.js
 FORMES = set(RE_FORMES.findall((Path(__file__).resolve().parent / "static/js/formes.js").read_text(encoding="utf-8")))
-DISPOS = {"forme": FORMES, "fiche": {"jack2", "jack3", "jack4", "rca", "banane"}, "cosse": {"faston", "oeillet", "fourche"}}
+DISPOS = {"forme": FORMES, "fiche": {"jack2", "jack3", "jack4", "rca", "banane", "bnc", "sma", "ufl"}, 
+          "cosse": {"faston", "oeillet", "fourche", "ronde", "embout", "embout2", "croco", "grip"}, "epi": {"", "wago", "bout"}}
 RE_FIL = re.compile(r"[A-Z]{2}(/[A-Z]{0,2}(/[A-H]?)?)?")
-AWG = (10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32)
+AWG = (6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32)
 RE_FICHIER = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 RE_REPERE = re.compile(r"[A-Za-z0-9_-]{1,20}")
 VERROU = threading.Lock()
@@ -97,6 +98,7 @@ def valider_cable(d):
                 "id": repere, "type": texte(c["type"], 40), "n": n,
                 "x": nombre(c["x"], -1e5, 1e5, tr("Position")), "y": nombre(c["y"], -1e5, 1e5, tr("Position")),
                 "flip": bool(c.get("flip")), "genre": c.get("genre") if c.get("genre") in ("M", "F") else "",
+                "couleur": c.get("couleur") if c.get("couleur") in COULEURS - {"SH"} else "",
                 "coque": coque, "compact": bool(c.get("compact")), "noms": noms + [""] * (n - len(noms)),
             })
         fils, vus = [], set()
@@ -195,7 +197,7 @@ def valider_type(t):
             "genres": bool(t.get("genres")), "genre": t.get("genre") if t.get("genre") in ("M", "F") else "",
             "coque": bool(t.get("coque")), "dispo": dispo if t["style"] in DISPOS else "", "fils": fils,
             "etiq": [texte(x, 10) for x in t.get("etiq", [])][:100], "avert": texte(t.get("avert"), 500),
-            "brochage": bool(t.get("brochage")),
+            "brochage": bool(t.get("brochage")), "capacite": entier(t.get("capacite") or 0, 0, 20, tr("Nombre de fils")),
         }
     except (KeyError, TypeError, IndexError, AttributeError) as e:
         raise Invalide(tr("Connecteur incomplet ({0})", e)) from e

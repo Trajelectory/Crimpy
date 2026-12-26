@@ -1,6 +1,7 @@
 // Point d'entrée : pages, bibliothèque, souris, clavier, enregistrement.
 import {
   E,
+  COULEURS,
   cles,
   liaison,
   gaineDe,
@@ -14,6 +15,7 @@ import {
   fil,
   typeDe,
   estEpissure,
+  seColore,
   cleLiaison,
   nomsParDefaut,
   nouveauRepere,
@@ -28,7 +30,7 @@ import {
 import { iso } from "./illustrations.js";
 import { nature } from "./controles.js";
 import { scene, DEFS, cadre, point, svgPlan, LARGEUR, largeur, hauteur } from "./plan.js";
-import { inspecteur, calculs, controle, specs, options } from "./panneaux.js";
+import { inspecteur, calculs, controle, specs, options, teintesConn } from "./panneaux.js";
 import { fiche, telecharger, csv, svgAutonome, png } from "./fiche.js";
 import { ouvrirEditeur } from "./editeur-type.js";
 import { api } from "./api.js";
@@ -310,6 +312,7 @@ $("fichier").onchange = async (e) => {
 let choix,
   nb,
   genre = "",
+  teinte = "",
   favoris = new Set();
 function chargerTypes(l) {
   E.types = new Map(l.map((t) => [t.id, t]));
@@ -345,9 +348,10 @@ function bibliotheque() {
 $("famille").onchange = bibliotheque;
 function detail() {
   const t = E.types.get(choix);
-  zone.innerHTML = `<div class="big">${iso(t, nb, genre)}</div><div><h2>${esc(t.nom)}</h2><p>${esc(t.usage)}</p></div><p class="mut grand">${esc(t.aspect)}</p>${t.avert ? `<p class="avert">${esc(t.avert)}</p>` : ""}${t.style === "epi" ? "" : specs(t, genre)}
+  zone.innerHTML = `<div class="big">${iso(teinte ? { ...t, couleur: COULEURS[teinte][1] } : t, nb, genre)}</div><div><h2>${esc(t.nom)}</h2><p>${esc(t.usage)}</p></div><p class="mut grand">${esc(t.aspect)}</p>${t.avert ? `<p class="avert">${esc(t.avert)}</p>` : ""}${t.style === "epi" ? "" : specs(t, genre)}
     ${t.min < t.max ? `<div class="step"><button data-nb="-1" aria-label="${tr("Moins de broches")}">−</button><output>${pluriel(nb, "broche")}</output><button data-nb="1" aria-label="${tr("Plus de broches")}">+</button></div>` : ""}
     ${t.genres ? `<div class="seg" role="group" aria-label="${tr("Genre")}">${Object.entries(GENRES).map(([k, v]) => `<button data-genre="${k}" aria-pressed="${k === genre}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div>` : ""}
+    ${seColore(t) ? teintesConn(t, teinte) : ""}
     <div class="row">${t.style === "epi" ? "" : `<button data-editer>${tr("Modifier")}</button>`}<button data-x>${tr("Fermer")}</button><button class="pri" data-placer>${tr("Placer sur le plan")}</button></div>`;
 }
 const majTypes = (l) => {
@@ -374,6 +378,7 @@ $("cards").onclick = async (e) => {
   choix = b.dataset.type;
   nb = E.types.get(choix).defaut;
   genre = E.types.get(choix).genre || "M";
+  teinte = "";
   detail();
   dlg.showModal();
 };
@@ -389,7 +394,11 @@ dlg.addEventListener("click", async (e) => {
   else if ("editer" in d) ouvrirEditeur(dlg, zone, E.types.get(choix), majTypes);
   else if ("placer" in d) {
     dlg.close();
-    placer(E.types.get(choix), nb, genre);
+    placer(E.types.get(choix), nb, genre, teinte);
+  } else if ("teinte" in d) {
+    teinte = d.teinte;
+    detail();
+    zone.querySelector(`[data-teinte="${teinte}"]`).focus();
   } else if (d.genre) {
     genre = d.genre;
     detail();
@@ -418,7 +427,7 @@ dlg.addEventListener("click", async (e) => {
 });
 
 // ---------- modifications du câble ----------
-function placer(t, n, genre) {
+function placer(t, n, genre, couleur = "") {
   const S = E.S,
     epi = t.style === "epi",
     reels = S.connecteurs.filter((c) => !estEpissure(c)),
@@ -452,6 +461,7 @@ function placer(t, n, genre) {
       flip,
       noms: nomsParDefaut(t, n),
       genre: t.genres ? genre : "",
+      couleur,
       coque: t.coque,
       compact: false,
     };
@@ -468,6 +478,9 @@ function filNorme(a, i, b, j) {
 }
 function couleurAuto(a, i, b, j) {
   if (i === conn(a).n || j === conn(b).n) return { couleur: "SH" };
+  // Une pince ou une fiche banane colorée donne sa couleur au fil
+  const reperee = [conn(a), conn(b)].find((c) => c.couleur && seColore(typeDe(c)));
+  if (reperee) return { couleur: reperee.couleur };
   const n = [nature(conn(a).noms[i]).t, nature(conn(b).noms[j]).t];
   if (n.includes("masse")) return { couleur: "BK" };
   if (n.includes("alim")) return { couleur: "RD" };
@@ -636,6 +649,15 @@ $("side").addEventListener("click", (e) => {
   if (d.aller) {
     E.sel = { t: d.quoi, id: d.aller };
     return tout();
+  }
+  if ("teinte" in d) {
+    const c = conn(E.sel.id);
+    c.couleur = d.teinte;
+    change();
+    const ouvert = $("insp").querySelector("details")?.open;
+    tout();
+    if (ouvert) $("insp").querySelector("details").open = true;
+    return $("insp").querySelector(`[data-teinte="${d.teinte}"]`).focus({ preventScroll: true });
   }
   if (d.couleur) {
     const f = fil(E.sel.id);

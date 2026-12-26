@@ -17,6 +17,8 @@ export const COULEURS = {
 };
 // AWG : [section mm², résistance du cuivre en ohm/km à 20 °C]
 export const AWG = {
+  6: [13.3, 1.3],
+  8: [8.37, 2.06],
   10: [5.26, 3.28],
   12: [3.31, 5.21],
   14: [2.08, 8.29],
@@ -86,8 +88,14 @@ const INCONNU = {
   fils: [],
   avert: "",
   brochage: false,
+  capacite: 0,
 };
-export const typeDe = (c) => E.types.get(c.type) || { ...INCONNU, id: c.type, nom: tr("{0} (inconnu)", c.type) };
+export const typeDe = (c) => {
+  const t = E.types.get(c.type) || { ...INCONNU, id: c.type, nom: tr("{0} (inconnu)", c.type) };
+  return c.couleur ? { ...t, couleur: COULEURS[c.couleur][1] } : t; // couleur choisie pour ce connecteur seul
+};
+// Pinces, cosses, bananes, manchons : la couleur sert de repère, elle se choisit dès la pose.
+export const seColore = (t) => t.style === "cosse" || t.dispo === "banane" || t.dispo === "bout";
 export const estEpissure = (c) => typeDe(c).style === "epi";
 export const conn = (id) => E.S.connecteurs.find((c) => c.id === id);
 export const fil = (id) => E.S.fils.find((f) => f.id === id);
