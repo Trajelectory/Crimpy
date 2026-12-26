@@ -1,10 +1,10 @@
 {
- "format": 1,
+ "format": 2,
  "rev": 1,
  "nom": "Câble avec erreurs à corriger",
+ "notes": "",
  "marge": 5,
  "awg": 26,
- "notes": "",
  "connecteurs": [
   {
    "id": "J1",
@@ -13,6 +13,10 @@
    "x": 0,
    "y": 30,
    "flip": false,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "+5V",
     "GND",
@@ -27,6 +31,10 @@
    "x": 520,
    "y": 30,
    "flip": true,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "GND",
     "+3V3",
@@ -46,7 +54,8 @@
    "filet": "",
    "awg": 26,
    "courant": 0.5,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f2",
@@ -58,7 +67,8 @@
    "filet": "",
    "awg": 26,
    "courant": 0.5,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f3",
@@ -70,7 +80,8 @@
    "filet": "",
    "awg": 20,
    "courant": 0,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f4",
@@ -82,13 +93,14 @@
    "filet": "",
    "awg": 26,
    "courant": 0,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   }
  ],
  "liaisons": {
   "J1|J2": {
-   "longueur": 20,
-   "gaine": "none"
+   "longueur": 20
   }
- }
+ },
+ "gaines": []
 }

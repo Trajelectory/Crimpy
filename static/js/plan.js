@@ -5,9 +5,8 @@ import {
   conn,
   typeDe,
   estEpissure,
-  cleLiaison,
-  cles,
-  gaineDe,
+  filsDe,
+  GAINES,
   liaison,
   nomCouleur,
   nomType,
@@ -22,9 +21,11 @@ import {
 import { tr } from "./langue.js";
 import { shade, lum, inkOn } from "./illustrations.js";
 import { FORMES } from "./formes.js";
+import { calculer, a, longueurPx } from "./trace.js";
 
 export const ROW = 30; // hauteur d'une broche
 export const LARGEUR = 162; // bout qui s'emboîte compris
+const epaisseur = (f) => (f.awg <= 14 ? 9 : f.awg <= 18 ? 7.5 : f.awg <= 24 ? 6 : 5);
 export const largeur = (c) => (estEpissure(c) ? 52 : LARGEUR);
 export const hauteur = (c) => (estEpissure(c) ? ROW : visibles(c).length * ROW);
 const bord = (hex) => (lum(hex) < 60 ? "#7c848b" : shade(hex, -0.42));
@@ -38,92 +39,7 @@ export function point(c, i, autre) {
   return [c.x + (c.flip ? -7 : LARGEUR + 7), c.y + ROW * (Math.max(0, visibles(c).indexOf(i)) + 0.5), c.flip ? -1 : 1];
 }
 
-export function traces() {
-  const chemins = {},
-    faisceaux = [];
-  // Un tronc par gaine commune, sinon un par liaison
-  const troncs = new Map();
-  for (const cle of cles()) {
-    const commune = gaineDe(cle),
-      k = commune ? `G:${commune.id}` : cle;
-    if (!troncs.has(k)) troncs.set(k, { commune, liaisons: [] });
-    troncs.get(k).liaisons.push(cle);
-  }
-  for (const [cle, { commune, liaisons }] of troncs) {
-    let fils = liaisons.flatMap((l) => {
-      const [g, d] = l
-        .split("|")
-        .map(conn)
-        .sort((a, b) => a.x + largeur(a) / 2 - b.x - largeur(b) / 2);
-      return E.S.fils
-        .filter((f) => cleLiaison(f) === l)
-        .map((f) => {
-          const direct = f.de === g.id;
-          return { f, l, p: point(g, direct ? f.deB : f.versB, d), q: point(d, direct ? f.versB : f.deB, g) };
-        });
-    });
-    const memePaire = (a, b) => a.f.paire && a.l === b.l && a.f.paire === b.f.paire;
-    // La tresse passe en dernier : elle entoure les autres
-    fils.sort((a, b) => (a.f.couleur === "SH") - (b.f.couleur === "SH") || a.p[1] + a.q[1] - b.p[1] - b.q[1] || a.p[1] - b.p[1]);
-    // Les deux fils d'une paire torsadée se suivent
-    const range = [];
-    for (const o of fils) {
-      if (range.includes(o)) continue;
-      range.push(o);
-      const jumeau = fils.find((x) => x !== o && memePaire(x, o));
-      if (jumeau && !range.includes(jumeau)) range.push(jumeau);
-    }
-    fils = range;
-    // Le tronc se place dans l'espace libre entre les deux côtés
-    const moyenne = (l) => l.reduce((s, x) => s + x, 0) / l.length,
-      gauches = fils.map((o) => o.p[0]),
-      droites = fils.map((o) => o.q[0]);
-    let x1 = Math.max(...gauches),
-      x2 = Math.min(...droites);
-    if (x2 - x1 < 120) [x1, x2] = [moyenne(gauches), moyenne(droites)];
-    const mx = (x1 + x2) / 2;
-    const long = Math.max(50, Math.min(200, Math.abs(x2 - x1) * 0.36));
-    const my = fils.reduce((s, o) => s + o.p[1] + o.q[1], 0) / 2 / fils.length;
-    const y = (j) => my + (j - (fils.length - 1) / 2) * 12;
-    let torsade = false;
-    fils.forEach((o, j) => {
-      const a = mx - long / 2,
-        b = mx + long / 2,
-        Y = y(j);
-      const h1 = Math.max(30, Math.abs(a - o.p[0]) * 0.5),
-        h2 = Math.max(30, Math.abs(o.q[0] - b) * 0.5);
-      const j2 = fils.findIndex((x) => x !== o && memePaire(x, o));
-      let milieu = `H${b}`;
-      if (Math.abs(j2 - j) === 1 && j2 >= 0 && fils.filter((x) => memePaire(x, o)).length === 2) {
-        torsade = true;
-        const n = 2 * Math.max(1, Math.round(long / 44)),
-          pas = long / n;
-        milieu = "";
-        for (let k = 0; k < n; k++) {
-          const xa = a + k * pas,
-            ya = k % 2 ? y(j2) : Y,
-            yb = k % 2 ? Y : y(j2);
-          milieu += `C${xa + pas / 2} ${ya} ${xa + pas / 2} ${yb} ${xa + pas} ${yb}`;
-        }
-      }
-      chemins[o.f.id] =
-        `M${o.p[0]} ${o.p[1]}C${o.p[0] + o.p[2] * h1} ${o.p[1]} ${a - h1} ${Y} ${a} ${Y}${milieu}` +
-        `C${b + h2} ${Y} ${o.q[0] + o.q[2] * h2} ${o.q[1]} ${o.q[0]} ${o.q[1]}`;
-    });
-    faisceaux.push({
-      cle,
-      commune,
-      liaisons,
-      blinde: fils.length > 1 && fils.some((o) => o.f.couleur === "SH"),
-      mx,
-      my,
-      long,
-      h: fils.length * 12 + 8,
-      torsade,
-    });
-  }
-  return { chemins, faisceaux };
-}
+export const traces = () => calculer(point, hauteur);
 
 function corpsEpissure(t) {
   if (t.dispo === "bout")
@@ -179,10 +95,18 @@ function dessinBout(t, genre, H, ys, trait) {
         : `${boite(4, y - 10, 31, 20, c, trait)}<rect x="4" y="${y - 5}" width="22" height="10" fill="${NOIR}" stroke="${METAL}"/>`;
     if (t.dispo === "croco")
       return [-1, 1]
-        .map((k) => `<path d="M${BOUT} ${y + k * 2}V${y + k * 11}L24 ${y + k * 11}L1 ${y + k * 4}l3 ${-k * 3}l3 ${k * 3}l3 ${-k * 3}l3 ${k * 3}l3 ${-k * 3}l3 ${k * 3}Z" fill="${METAL}" stroke="${METAL_BORD}"/>`)
+        .map(
+          (k) =>
+            `<path d="M${BOUT} ${y + k * 2}V${y + k * 11}L24 ${y + k * 11}L1 ${y + k * 4}l3 ${-k * 3}l3 ${k * 3}l3 ${-k * 3}l3 ${k * 3}l3 ${-k * 3}l3 ${k * 3}Z" fill="${METAL}" stroke="${METAL_BORD}"/>`,
+        )
         .join("");
     if (t.dispo === "grip")
-      return [5, 3].map((l, i) => `<path d="M${BOUT} ${y}H9Q3 ${y} 3 ${y + 5}Q3 ${y + 10} 9 ${y + 10}" fill="none" stroke="${i ? METAL : METAL_BORD}" stroke-width="${l}"/>`).join("");
+      return [5, 3]
+        .map(
+          (l, i) =>
+            `<path d="M${BOUT} ${y}H9Q3 ${y} 3 ${y + 5}Q3 ${y + 10} 9 ${y + 10}" fill="none" stroke="${i ? METAL : METAL_BORD}" stroke-width="${l}"/>`,
+        )
+        .join("");
     if (t.dispo === "oeillet")
       return `<path d="M${BOUT} ${y - 5}H24V${y + 5}H${BOUT}Z" fill="${METAL}"/><circle cx="14" cy="${y}" r="9" fill="none" stroke="${METAL_BORD}" stroke-width="9"/><circle cx="14" cy="${y}" r="9" fill="none" stroke="${METAL}" stroke-width="7"/>`;
     if (t.dispo === "fourche")
@@ -193,11 +117,15 @@ function dessinBout(t, genre, H, ys, trait) {
   }
   if (t.style === "fiche" || t.style === "jack") {
     const y = H / 2;
-    if (!male) return `${boite(6, y - 13, 28, 26, METAL, METAL_BORD)}<rect x="6" y="${y - 6}" width="24" height="12" fill="${NOIR}"/>`;
-    if (t.style === "jack") return `${boite(2, y - 7, 32, 14, METAL, METAL_BORD, 1)}<rect x="2" y="${y - 3}" width="7" height="6" fill="${NOIR}"/>`;
+    if (!male)
+      return `${boite(6, y - 13, 28, 26, METAL, METAL_BORD)}<rect x="6" y="${y - 6}" width="24" height="12" fill="${NOIR}"/>`;
+    if (t.style === "jack")
+      return `${boite(2, y - 7, 32, 14, METAL, METAL_BORD, 1)}<rect x="2" y="${y - 3}" width="7" height="6" fill="${NOIR}"/>`;
     if (t.dispo === "rca") return `${tige(y, 0, 18, 8)}${boite(14, y - 12, 20, 24, OR, OR_BORD)}`;
-    if (t.dispo === "bnc") return `${tige(y, 0, 12, 4)}${boite(9, y - 13, 26, 26, METAL, METAL_BORD)}<path d="M9 ${y + 4}H18Q22 ${y + 4} 22 ${y - 1}" fill="none" stroke="${METAL_BORD}" stroke-width="3"/>`;
-    if (t.dispo === "sma") return `${tige(y, 0, 12, 4)}${boite(9, y - 11, 26, 22, OR, OR_BORD)}<path d="M9 ${y - 4}H${BOUT}M9 ${y + 4}H${BOUT}" stroke="${OR_BORD}"/>`;
+    if (t.dispo === "bnc")
+      return `${tige(y, 0, 12, 4)}${boite(9, y - 13, 26, 26, METAL, METAL_BORD)}<path d="M9 ${y + 4}H18Q22 ${y + 4} 22 ${y - 1}" fill="none" stroke="${METAL_BORD}" stroke-width="3"/>`;
+    if (t.dispo === "sma")
+      return `${tige(y, 0, 12, 4)}${boite(9, y - 11, 26, 22, OR, OR_BORD)}<path d="M9 ${y - 4}H${BOUT}M9 ${y + 4}H${BOUT}" stroke="${OR_BORD}"/>`;
     if (t.dispo === "ufl") return `${boite(16, y - 4, 18, 8, OR, OR_BORD, 1)}${boite(3, y - 9, 16, 18, OR, OR_BORD, 4)}`;
     if (t.dispo === "banane")
       return `<path d="M${BOUT} ${y - 4}H28Q17 ${y - 10} 6 ${y - 4}Q1 ${y} 6 ${y + 4}Q17 ${y + 10} 28 ${y + 4}H${BOUT}Z" fill="${OR}" stroke="${OR_BORD}"/>`;
@@ -272,20 +200,76 @@ function dessinConnecteur(c, statique) {
   return s + "</g>";
 }
 
+// Un tube autour d'un ou plusieurs fils : des traits épais, et ce qu'il faut pour combler entre eux.
+function manchon(morceaux, w, fond, bord, motif, plus = "") {
+  const tri = [...morceaux].sort((u, v) => {
+      const m = u.length >> 1;
+      return Math.abs(u[m][1] - v[m][1]) > 1 ? u[m][1] - v[m][1] : u[m][0] - v[m][0];
+    }),
+    n = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`,
+    traits = tri.map((l) => `<path d="M${l.map(n).join("L")}" fill="none"/>`).join(""),
+    pleins = tri
+      .slice(1)
+      .map((l, i) => `<path d="M${tri[i].map(n).join("L")}L${[...l].reverse().map(n).join("L")}Z"/>`)
+      .join(""),
+    couche = (c, e, t) =>
+      `<g stroke="${c}" stroke-width="${e}" stroke-linejoin="round">${traits}</g><g fill="${c}" stroke="${c}" stroke-width="${t}">${pleins}</g>`;
+  return `${plus}${couche(bord, w + 2, 2)}${couche(fond, w, 0)}${motif ? couche(`url(#${motif})`, w, 0) : ""}`;
+}
+function dessinGaine({ g, morceaux, enveloppe, epissure }, statique) {
+  const choisie = !statique && E.sel?.t === "gaine" && E.sel.id === g.id,
+    w = Math.max(...filsDe(g).map(epaisseur)) + 9,
+    texte = `${fr(g.longueur)} cm`,
+    [fond, bord] = g.gaine === "nappe" ? ["#c3c8cc", "#8c9399"] : ["#2a2d31", "#777e85"],
+    motif = g.gaine === "tress" ? "tresse" : "";
+  let s = "",
+    x,
+    y,
+    dedans = false;
+  if (enveloppe) {
+    const [ex, ey, el, eh] = enveloppe,
+      r = `x="${ex}" y="${ey}" width="${el}" height="${eh}" rx="9"`;
+    // On voit au travers : il y a une épissure dedans
+    s = `<rect ${r} fill="${fond}" fill-opacity=".28" stroke="${choisie ? "var(--acc)" : bord}" stroke-width="2"/>${motif ? `<rect ${r} fill="url(#tresse)" opacity=".5"/>` : ""}`;
+    [x, y] = [ex + el / 2, ey - 6];
+  } else {
+    const corps = epissure ? [Array.from({ length: 2 }, (_, k) => [epissure.x + k * 52, epissure.y + 15])] : [];
+    if (choisie) s += manchon([...morceaux, ...corps], w + 7, "var(--acc)", "var(--acc)");
+    s += corps.length ? manchon(corps, Math.max(w, 26), fond, bord, motif) : "";
+    s += manchon(morceaux, w, fond, bord, motif);
+    const pts = morceaux.flat(),
+      xs = morceaux.flatMap((l) => l.slice(l.length * 0.15, l.length * 0.85 + 1)).map((p) => p[0]),
+      ys = pts.map((p) => p[1]),
+      m = morceaux.map((l) => l[l.length >> 1]),
+      coeur = morceaux.map((l) => l.slice(l.length * 0.3, l.length * 0.7 + 1)),
+      plat = coeur.every((l) => Math.abs(l[0][1] - l[l.length - 1][1]) < 8);
+    x = m.reduce((t, p) => t + p[0], 0) / m.length;
+    dedans = plat && !epissure && Math.max(...xs) - Math.min(...xs) > texte.length * 5.4;
+    y = dedans ? m.reduce((t, p) => t + p[1], 0) / m.length + 4 : epissure ? epissure.y + 44 : Math.min(...ys) - w / 2 - 5;
+    if (epissure) x = epissure.x + 26;
+  }
+  const note =
+    g.gaine === "nappe"
+      ? ""
+      : `<text x="${x}" y="${y}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${dedans ? "#fff" : "var(--ink)"}" stroke="${dedans ? fond : "var(--sheet)"}" stroke-width="4" paint-order="stroke">${texte}</text>`;
+  return `<g ${statique ? "" : `data-gaine="${g.id}" tabindex="0" role="button" aria-label="${GAINES[g.gaine]} ${g.id}, ${texte}" style="cursor:pointer"`}>${s}${note}</g>`;
+}
+
 // Le plan complet. statique = pour la fiche, les vignettes et les exports.
 export function scene(statique) {
-  const { chemins, faisceaux } = traces();
-  let s = "";
+  const { chemins, lignes, departs, faisceaux, gaines } = traces();
+  // Les plus grosses gaines dessous, les nappes sous leurs fils
+  const ordre = [...gaines].sort((u, v) => v.g.fils.length - u.g.fils.length || v.g.longueur - u.g.longueur);
+  let s = ordre
+    .filter((x) => x.g.gaine === "nappe")
+    .map((x) => dessinGaine(x, statique))
+    .join("");
   // Tresse de blindage, derrière les fils
-  for (const b of faisceaux)
-    if (b.blinde) {
-      const r = `x="${b.mx - b.long / 2 - 12}" y="${b.my - b.h / 2 - 3}" width="${b.long + 24}" height="${b.h + 6}" rx="8"`;
-      s += `<rect ${r} fill="#b4bac0" stroke="#7f868c"/><rect ${r} fill="url(#tresse)" opacity=".55"/>`;
-    }
+  for (const b of faisceaux) if (b.tresse) s += manchon(b.tresse, 15, "#b4bac0", "#7f868c", "tresse");
   for (const f of E.S.fils) {
     const d = chemins[f.id],
       choisi = !statique && E.sel?.t === "fil" && E.sel.id === f.id;
-    const e = f.awg <= 14 ? 9 : f.awg <= 18 ? 7.5 : f.awg <= 24 ? 6 : 5,
+    const e = epaisseur(f),
       hex = COULEURS[f.couleur][1],
       tresse = f.couleur === "SH";
     s += `<g ${statique ? "" : `data-wire="${f.id}" tabindex="0" role="button" aria-label="${tr("Fil {0}, {1} vers {2}", nomCouleur(f), repereBroche(conn(f.de), f.deB), repereBroche(conn(f.vers), f.versB))}"`} fill="none">
@@ -293,48 +277,48 @@ export function scene(statique) {
       <path d="${d}" stroke="${bord(hex)}" stroke-width="${e + 1.6}"/><path d="${d}" stroke="${hex}" stroke-width="${e}"/>
       ${tresse ? `<path d="${d}" stroke="#7f868c" stroke-width="${e}" stroke-dasharray="1.6 3"/>` : ""}${f.filet ? `<path d="${d}" stroke="${COULEURS[f.filet][1]}" stroke-width="${e * 0.45}" stroke-dasharray="12 9"/>` : ""}</g>`;
   }
+  s += ordre
+    .filter((x) => x.g.gaine !== "nappe")
+    .map((x) => dessinGaine(x, statique))
+    .join("");
   for (const b of faisceaux) {
-    const g = b.commune || liaison(b.cle),
-      longueurs = b.liaisons.map((l) => liaison(l).longueur),
+    const longueurs = b.liaisons.map((l) => liaison(l).longueur),
       [min, max] = [Math.min(...longueurs), Math.max(...longueurs)],
-      texte = `${min === max ? fr(min) : tr("{0} à {1}", fr(min), fr(max))} cm`,
-      etiquette = b.commune ? tr("Fils {0}, gaine {1} cm", texte, fr(b.commune.longueur)) : texte,
-      le = Math.max(68, etiquette.length * 6.4 + 18),
-      w = b.torsade ? b.long * 0.5 : b.long - 16,
-      x = b.mx - w / 2,
-      y = b.my - b.h / 2,
-      ly = y + b.h + 9;
-    s += `<g ${statique ? "" : `data-seg="${b.cle}" style="cursor:pointer"`}>`;
-    if (g.gaine !== "none") {
-      const nappe = g.gaine === "nappe",
-        rx = nappe ? 2 : Math.min(9, b.h / 2);
-      s += `<rect x="${x}" y="${y}" width="${w}" height="${b.h}" rx="${rx}" fill="${nappe ? "#9aa1a8" : "#2a2d31"}" stroke="#777e85"/>`;
-      if (g.gaine === "tress") s += `<rect x="${x}" y="${y}" width="${w}" height="${b.h}" rx="${rx}" fill="url(#tresse)"/>`;
-      if (nappe) for (let k = 1; k < b.h / 12; k++) s += `<path d="M${x} ${y + k * 12}h${w}" stroke="#777e85"/>`;
-    }
-    s += `<rect x="${b.mx - le / 2}" y="${ly}" width="${le}" height="23" rx="5" fill="var(--panel)" stroke="var(--line)"/>
-      <text x="${b.mx}" y="${ly + 16}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${etiquette}</text></g>`;
+      etiquette = `${min === max ? fr(min) : tr("{0} à {1}", fr(min), fr(max))} cm`,
+      le = Math.max(62, etiquette.length * 6.6 + 18),
+      x = b.ancre === "start" ? b.lx : b.ancre === "end" ? b.lx - le : b.lx - le / 2;
+    s += `<g ${statique ? "" : `data-seg="${b.cle}" style="cursor:pointer"`}><rect x="${x}" y="${b.ly}" width="${le}" height="23" rx="5" fill="var(--panel)" stroke="var(--line)"/>
+      <text x="${x + le / 2}" y="${b.ly + 16}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${etiquette}</text></g>`;
   }
   for (const c of E.S.connecteurs) s += dessinConnecteur(c, statique);
   // Code couleur au pied de chaque fil, pour rester lisible en noir et blanc
   const poses = new Set();
   for (const f of E.S.fils)
-    for (const [id, i, autre] of [
-      [f.de, f.deB, f.vers],
-      [f.vers, f.versB, f.de],
+    for (const [id, i] of [
+      [f.de, f.deB],
+      [f.vers, f.versB],
     ]) {
       const c = conn(id),
         k = `${id}:${i}`;
       if (estEpissure(c) || poses.has(k)) continue;
       poses.add(k);
-      const p = point(c, i, conn(autre)),
-        coupe = f.coupe && f[f.coupe] === id,
+      const coupe = f.coupe && f[f.coupe] === id,
         txt = coupe ? tr("non relié") : f.couleur + (f.filet ? `/${f.filet}` : ""),
         W = coupe ? 58 : f.filet ? 40 : 24,
-        x = p[0] + p[2] * (14 + W / 2),
+        l = lignes[f.id],
+        P = longueurPx(l),
+        depart = departs[f.id] === id,
+        // Après la gaine posée au ras du connecteur, s'il reste de la place
+        cache = Math.max(0, ...gaines.filter((x) => x.place === id).map((x) => x.bouts[f.id] || 0)),
+        s0 = (cache && cache + W + 10 < P * 0.45 ? cache - 6 : 0) + 14 + W / 2;
+      if (s0 > P * 0.5 && f.vers === id) continue; // trop court pour deux étiquettes
+      const ou = (s) => a(l, depart ? Math.min(s, P / 2) : P - s),
+        loin = ou(s0),
+        // Si le fil a déjà trop plongé, l'étiquette reste au pied, par-dessus la gaine
+        [x, y] = cache && Math.abs(loin[1] - ou(0)[1]) > 9 ? ou(14 + W / 2) : loin,
         hex = COULEURS[f.couleur][1];
-      s += `<g pointer-events="none"><rect x="${x - W / 2}" y="${p[1] - 8.5}" width="${W}" height="17" rx="3" fill="${hex}" stroke="${bord(hex)}"/>
-        <text x="${x}" y="${p[1] + 4.3}" text-anchor="middle" font-size="12" font-weight="600" fill="${inkOn(hex)}">${txt}</text></g>`;
+      s += `<g pointer-events="none"><rect x="${x - W / 2}" y="${y - 8.5}" width="${W}" height="17" rx="3" fill="${hex}" stroke="${bord(hex)}"/>
+        <text x="${x}" y="${y + 4.3}" text-anchor="middle" font-size="12" font-weight="600" fill="${inkOn(hex)}">${txt}</text></g>`;
     }
   return s;
 }
@@ -351,12 +335,23 @@ export function cadre() {
     x1 = Math.max(x1, c.x + largeur(c) + 14);
     y1 = Math.max(y1, c.y + hauteur(c) + 14);
   }
-  for (const b of traces().faisceaux) {
-    y0 = Math.min(y0, b.my - b.h / 2 - 8);
-    y1 = Math.max(y1, b.my + b.h / 2 + 38);
-    x0 = Math.min(x0, b.mx - b.long / 2 - 10);
-    x1 = Math.max(x1, b.mx + b.long / 2 + 10);
+  const { faisceaux, lignes, gaines } = traces();
+  const compte = (x, y, m = 0) => {
+    x0 = Math.min(x0, x - m);
+    x1 = Math.max(x1, x + m);
+    y0 = Math.min(y0, y - m);
+    y1 = Math.max(y1, y + m);
+  };
+  for (const l of Object.values(lignes)) for (const [x, y] of l) compte(x, y, 16);
+  for (const b of faisceaux) {
+    const l = b.ancre === "start" ? 90 : b.ancre === "end" ? -90 : 0;
+    compte(b.lx + l, b.ly + 28);
   }
+  for (const { enveloppe: v } of gaines)
+    if (v) {
+      compte(v[0], v[1] - 18);
+      compte(v[0] + v[2], v[1] + v[3] + 4);
+    }
   return [x0, y0, x1 - x0, y1 - y0];
 }
 // SVG complet du plan, sans interaction

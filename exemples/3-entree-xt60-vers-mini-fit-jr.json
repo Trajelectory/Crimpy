@@ -1,10 +1,10 @@
 {
- "format": 1,
+ "format": 2,
  "rev": 1,
  "nom": "Entrée XT60 vers Mini-Fit Jr",
+ "notes": "",
  "marge": 8,
  "awg": 16,
- "notes": "",
  "connecteurs": [
   {
    "id": "J1",
@@ -13,6 +13,10 @@
    "x": 0,
    "y": 60,
    "flip": false,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "+5V",
     "GND"
@@ -25,6 +29,10 @@
    "x": 520,
    "y": 30,
    "flip": true,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "+5V",
     "+5V",
@@ -44,7 +52,8 @@
    "filet": "",
    "awg": 16,
    "courant": 6,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f2",
@@ -56,7 +65,8 @@
    "filet": "",
    "awg": 16,
    "courant": 6,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f3",
@@ -68,7 +78,8 @@
    "filet": "",
    "awg": 16,
    "courant": 6,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f4",
@@ -80,13 +91,28 @@
    "filet": "",
    "awg": 16,
    "courant": 6,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   }
  ],
  "liaisons": {
   "J1|J2": {
-   "longueur": 25,
-   "gaine": "tress"
+   "longueur": 25
   }
- }
+ },
+ "gaines": [
+  {
+   "id": "G1",
+   "gaine": "tress",
+   "fils": [
+    "f1",
+    "f2",
+    "f3",
+    "f4"
+   ],
+   "longueur": 25,
+   "place": "",
+   "ecart": 0
+  }
+ ]
 }

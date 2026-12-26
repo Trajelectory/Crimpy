@@ -25,7 +25,7 @@ from langue import LANGUES, dico, tr, traduire_cable, traduire_type
 # Sous Windows, le registre associe parfois .js à text/plain : le navigateur refuse alors les modules.
 mimetypes.add_type("text/javascript", ".js")
 
-VERSION = "1.4.1"
+VERSION = "1.5.0"
 BASE = Path(__file__).resolve().parent
 EXE = getattr(sys, "frozen", False)  # vrai dans Crimpy.exe : BASE est alors un dossier temporaire
 COULEURS = {"BK", "BN", "RD", "OG", "YE", "GN", "BU", "VT", "GY", "WH", "PK", "TQ", "SH"}  # SH : tresse de blindage
@@ -80,6 +80,27 @@ def texte(v, maxi=200):
     return str(v if v is not None else "")[:maxi]
 
 
+def anciennes_gaines(d):
+    """Format 1 : une gaine par liaison, ou commune à des liaisons entières. Traduites en gaines posées sur des fils."""
+    communes = [g for g in d.get("gaines", []) if "liaisons" in g]
+    seules = [(c, g) for c, g in d.get("liaisons", {}).items() if g.get("gaine") in GAINES - {"none"}]
+    pris, out, faits = {str(g["id"]) for g in d.get("gaines", [])}, [], set()
+
+    def fils(cles):
+        return [str(f["id"]) for f in d["fils"] if {str(f["de"]), str(f["vers"])} in [set(c.split("|")) for c in cles]]
+
+    for g in communes:
+        cles = [c for c in map(str, g["liaisons"]) if c not in faits]
+        faits.update(cles)
+        out.append({"id": g["id"], "gaine": g["gaine"], "longueur": g["longueur"], "fils": fils(cles)})
+    for cle, g in seules:
+        if cle not in faits:
+            n = next(i for i in range(1, 999) if f"G{i}" not in pris)
+            pris.add(f"G{n}")
+            out.append({"id": f"G{n}", "gaine": g["gaine"], "longueur": g["longueur"], "fils": fils([cle])})
+    return out
+
+
 def valider_cable(d):
     """Renvoie une copie propre du câble, ou lève Invalide."""
     if not isinstance(d, dict):
@@ -126,22 +147,23 @@ def valider_cable(d):
         for cle, g in d.get("liaisons", {}).items():
             bouts = cle.split("|")
             if len(bouts) == 2 and all(b in broches for b in bouts):
-                liaisons[cle] = {"longueur": nombre(g["longueur"], 0.1, 1e5, tr("Longueur")),
-                                 "gaine": g["gaine"] if g.get("gaine") in GAINES else "none"}
-        gaines, prises, ids = [], set(), set()
-        for g in d.get("gaines", []):
+                liaisons[cle] = {"longueur": nombre(g["longueur"], 0.1, 1e5, tr("Longueur"))}
+        gaines, ids = [], set()
+        for g in anciennes_gaines(d) + d.get("gaines", []):
+            if "liaisons" in g:
+                continue
             gid = str(g["id"])
             if not RE_REPERE.fullmatch(gid) or gid in ids or g["gaine"] not in GAINES - {"none"}:
-                raise Invalide(tr("Gaine commune invalide"))
-            membres = [c for c in dict.fromkeys(map(str, g["liaisons"]))
-                       if c not in prises and len(c.split("|")) == 2 and all(b in broches for b in c.split("|"))]
+                raise Invalide(tr("Gaine invalide"))
             ids.add(gid)
-            prises.update(membres)
-            if membres:
-                gaines.append({"id": gid, "gaine": g["gaine"], "liaisons": membres,
-                               "longueur": nombre(g["longueur"], 0.1, 1e5, tr("Longueur de gaine"))})
+            couverts = [x for x in dict.fromkeys(map(str, g["fils"])) if x in vus]
+            if couverts:  # place : repère du connecteur ou de l'épissure qui la porte, vide si elle est au milieu
+                gaines.append({"id": gid, "gaine": g["gaine"], "fils": couverts,
+                               "longueur": nombre(g["longueur"], 0.1, 1e5, tr("Longueur de gaine")),
+                               "place": g.get("place") if g.get("place") in broches else "",
+                               "ecart": nombre(g.get("ecart") or 0, 0, 1e5, tr("Écart"))})
         return {
-            "format": 1, "rev": entier(d.get("rev", 0), 0, 1e12, tr("Révision")),
+            "format": 2, "rev": entier(d.get("rev", 0), 0, 1e12, tr("Révision")),
             "nom": texte(d.get("nom"), 120), "notes": texte(d.get("notes"), 5000),
             "marge": nombre(d.get("marge", 5), 0, 1000, tr("Marge")),
             "awg": d["awg"] if d.get("awg") in AWG else 24,

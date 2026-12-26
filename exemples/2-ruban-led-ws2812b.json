@@ -1,10 +1,10 @@
 {
- "format": 1,
+ "format": 2,
  "rev": 1,
  "nom": "Ruban LED WS2812B",
+ "notes": "",
  "marge": 6,
  "awg": 22,
- "notes": "",
  "connecteurs": [
   {
    "id": "J1",
@@ -13,6 +13,10 @@
    "x": 0,
    "y": -50,
    "flip": false,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "+5V",
     "GND"
@@ -25,6 +29,10 @@
    "x": 0,
    "y": 130,
    "flip": false,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "DATA",
     "GND"
@@ -37,6 +45,10 @@
    "x": 540,
    "y": 20,
    "flip": true,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "+5V",
     "DATA",
@@ -55,7 +67,8 @@
    "filet": "",
    "awg": 22,
    "courant": 2,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f2",
@@ -67,7 +80,8 @@
    "filet": "",
    "awg": 22,
    "courant": 2,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f3",
@@ -79,17 +93,29 @@
    "filet": "",
    "awg": 22,
    "courant": 0,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   }
  ],
  "liaisons": {
   "J1|J3": {
-   "longueur": 50,
-   "gaine": "tress"
+   "longueur": 50
   },
   "J2|J3": {
-   "longueur": 40,
-   "gaine": "none"
+   "longueur": 40
   }
- }
+ },
+ "gaines": [
+  {
+   "id": "G1",
+   "gaine": "tress",
+   "fils": [
+    "f1",
+    "f2"
+   ],
+   "longueur": 50,
+   "place": "",
+   "ecart": 0
+  }
+ ]
 }

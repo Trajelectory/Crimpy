@@ -965,3 +965,27 @@ header .seg {
   text-align: center;
   font-size: 20px;
 }
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  text-align: left;
+}
+.brins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 30px;
+}
+.brins label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.brins span {
+  padding: 1px 6px;
+  border: 1px solid #8888;
+  border-radius: 4px;
+  font: 600 12px "Barlow Semi Condensed", sans-serif;
+}

@@ -32,7 +32,7 @@ export const AWG = {
   30: [0.051, 339],
   32: [0.032, 538],
 };
-export const GAINES = { none: tr("Aucune"), tress: tr("Gaine tressée"), thermo: tr("Gaine thermo"), nappe: tr("Nappe") };
+export const GAINES = { tress: tr("Gaine tressée"), thermo: tr("Gaine thermo"), nappe: tr("Nappe") };
 
 // Couleurs proposées pour un fil. SH n'est pas une couleur : c'est la tresse de blindage.
 export const TEINTES = Object.entries(COULEURS).filter(([k]) => k !== "SH");
@@ -134,14 +134,42 @@ export function compareReperes(a, b) {
   return A.length - B.length;
 }
 export const cleLiaison = (f) => [f.de, f.vers].sort(compareReperes).join("|");
-export const liaison = (cle) => (E.S.liaisons[cle] ??= { longueur: 30, gaine: "none" });
+export const liaison = (cle) => (E.S.liaisons[cle] ??= { longueur: 30 });
 export const cles = () => [...new Set(E.S.fils.map(cleLiaison))];
-// Gaines communes : { id, gaine, longueur, liaisons: ["J1|J2", "J1|J3"] }. Une liaison n'est que dans une seule.
-export const gaineDe = (cle) => E.S.gaines.find((g) => g.liaisons.includes(cle));
-export const liaisonsActives = (g) => {
-  const actives = cles();
-  return g.liaisons.filter((c) => actives.includes(c));
+// Gaines : { id, gaine, fils: ["f1"], longueur, place, ecart }. place : repère du connecteur ou de l'épissure
+// qui la porte, vide pour le milieu du câble. Un fil peut passer dans plusieurs gaines.
+export const gaine = (id) => E.S.gaines.find((g) => g.id === id);
+export const filsDe = (g) => g.fils.map(fil).filter(Boolean);
+export const gainesDuFil = (f) => E.S.gaines.filter((g) => g.fils.includes(f.id));
+export const liaisonsDe = (g) => [...new Set(filsDe(g).map(cleLiaison))];
+// Connecteurs où passent tous les fils de la gaine : les seuls contre lesquels on peut la caler
+export const appuis = (g) => {
+  const l = filsDe(g);
+  return l.length ? [l[0].de, l[0].vers].filter((x) => l.every((f) => f.de === x || f.vers === x)) : [];
 };
+// Où elle est vraiment. Une gaine sur plusieurs branches d'une épissure se pose dessus.
+export function placeDe(g) {
+  const a = appuis(g);
+  if (a.includes(g.place)) return g.place;
+  return (liaisonsDe(g).length > 1 && a.find((x) => estEpissure(conn(x)))) || "";
+}
+// Une nappe fait toute la longueur de ses fils
+export const longueurGaine = (g) =>
+  g.gaine === "nappe" ? Math.min(...liaisonsDe(g).map((c) => liaison(c).longueur)) : g.longueur;
+export const enNappe = (f) => gainesDuFil(f).some((g) => g.gaine === "nappe");
+export const couverture = (g) =>
+  liaisonsDe(g)
+    .map((c) => {
+      const tous = E.S.fils.filter((f) => cleLiaison(f) === c).length,
+        n = filsDe(g).filter((f) => cleLiaison(f) === c).length;
+      return nomLiaison(c) + (n < tous ? ` (${pluriel(n, "fil")})` : "");
+    })
+    .join(", ");
+export function nouvelIdGaine() {
+  let i = 1;
+  while (gaine(`G${i}`)) i++;
+  return `G${i}`;
+}
 export const nomLiaison = (cle) => tr("{0} vers {1}", ...cle.split("|"));
 export const longueurCoupe = (f) => liaison(cleLiaison(f)).longueur + (2 * E.S.marge) / 10; // cm
 export const chute = (f) => (f.courant * AWG[f.awg][1] * longueurCoupe(f)) / 1e5; // volts, un seul conducteur

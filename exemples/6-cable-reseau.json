@@ -1,5 +1,5 @@
 {
- "format": 1,
+ "format": 2,
  "rev": 1,
  "nom": "Câble réseau T568B",
  "notes": "",
@@ -13,6 +13,10 @@
    "x": 0,
    "y": 0,
    "flip": false,
+   "genre": "",
+   "couleur": "",
+   "coque": true,
+   "compact": false,
    "noms": [
     "DA+",
     "DA-",
@@ -22,10 +26,7 @@
     "DB-",
     "DD+",
     "DD-"
-   ],
-   "genre": "",
-   "coque": true,
-   "compact": false
+   ]
   },
   {
    "id": "J2",
@@ -34,6 +35,10 @@
    "x": 560,
    "y": 0,
    "flip": true,
+   "genre": "",
+   "couleur": "",
+   "coque": true,
+   "compact": false,
    "noms": [
     "DA+",
     "DA-",
@@ -43,10 +48,7 @@
     "DB-",
     "DD+",
     "DD-"
-   ],
-   "genre": "",
-   "coque": true,
-   "compact": false
+   ]
   }
  ],
  "fils": [
@@ -56,8 +58,8 @@
    "deB": 0,
    "vers": "J2",
    "versB": 0,
-   "filet": "OG",
    "couleur": "WH",
+   "filet": "OG",
    "awg": 24,
    "courant": 0,
    "paire": "A",
@@ -69,8 +71,8 @@
    "deB": 1,
    "vers": "J2",
    "versB": 1,
-   "filet": "",
    "couleur": "OG",
+   "filet": "",
    "awg": 24,
    "courant": 0,
    "paire": "A",
@@ -82,8 +84,8 @@
    "deB": 2,
    "vers": "J2",
    "versB": 2,
-   "filet": "GN",
    "couleur": "WH",
+   "filet": "GN",
    "awg": 24,
    "courant": 0,
    "paire": "B",
@@ -95,8 +97,8 @@
    "deB": 3,
    "vers": "J2",
    "versB": 3,
-   "filet": "",
    "couleur": "BU",
+   "filet": "",
    "awg": 24,
    "courant": 0,
    "paire": "C",
@@ -108,8 +110,8 @@
    "deB": 4,
    "vers": "J2",
    "versB": 4,
-   "filet": "BU",
    "couleur": "WH",
+   "filet": "BU",
    "awg": 24,
    "courant": 0,
    "paire": "C",
@@ -121,8 +123,8 @@
    "deB": 5,
    "vers": "J2",
    "versB": 5,
-   "filet": "",
    "couleur": "GN",
+   "filet": "",
    "awg": 24,
    "courant": 0,
    "paire": "B",
@@ -134,8 +136,8 @@
    "deB": 6,
    "vers": "J2",
    "versB": 6,
-   "filet": "BN",
    "couleur": "WH",
+   "filet": "BN",
    "awg": 24,
    "courant": 0,
    "paire": "D",
@@ -147,8 +149,8 @@
    "deB": 7,
    "vers": "J2",
    "versB": 7,
-   "filet": "",
    "couleur": "BN",
+   "filet": "",
    "awg": 24,
    "courant": 0,
    "paire": "D",
@@ -160,8 +162,8 @@
    "deB": 8,
    "vers": "J2",
    "versB": 8,
-   "filet": "",
    "couleur": "SH",
+   "filet": "",
    "awg": 24,
    "courant": 0,
    "paire": "",
@@ -170,8 +172,8 @@
  ],
  "liaisons": {
   "J1|J2": {
-   "longueur": 200,
-   "gaine": "none"
+   "longueur": 200
   }
- }
+ },
+ "gaines": []
 }

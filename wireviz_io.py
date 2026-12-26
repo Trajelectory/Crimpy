@@ -60,6 +60,18 @@ def _awg(v):
     return min(MM2, key=lambda a: abs(MM2[a] - x))
 
 
+UNITES = {"": 100, "m": 100, "cm": 1, "mm": .1, "in": 2.54, "inch": 2.54, "inches": 2.54, '"': 2.54, "ft": 30.48, "feet": 30.48, "foot": 30.48, "'": 30.48}
+
+
+def _longueur(v, unite=None):
+    """'0.5', '50 cm' ou '3 ft' vers des centimètres. 0 si absente, None si on ne la comprend pas."""
+    if v in (None, "", 0):
+        return 0
+    m = re.fullmatch(r"\s*(\d+(?:[.,]\d+)?|[.,]\d+)\s*([a-zA-Z\"']*)\s*", str(v))
+    facteur = UNITES.get((m[2] or str(unite or "")).strip().lower()) if m else None
+    return None if facteur is None else float(m[1].replace(",", ".")) * facteur
+
+
 def _couleur(code, i):
     morceaux = re.findall("..", str(code or "").upper())
     bons = [m for m in morceaux if m in COULEURS]
@@ -224,12 +236,13 @@ def importer(texte, nom, catalogue):
                 ia, ib = conns[a]["id"], conns[b]["id"]
                 fils.append({"id": f"f{len(fils) + 1}", "de": ia, "deB": pa, "vers": ib, "versB": pb,
                              "couleur": couleur, "filet": filet, "awg": _awg(d.get("gauge")) or 24, "courant": 0, "paire": ""})
-                m = re.search(r"\d+(?:[.,]\d+)?", str(d.get("length") or ""))
-                lg = float(m[0].replace(",", ".")) * 100 if m else 0
-                if not lg:
+                lg = _longueur(d.get("length"), d.get("length_unit"))
+                if lg is None:
+                    noter(tr("{0} : longueur « {1} » non comprise, mise à 30 cm.", ref, texte_court(d.get("length"))))
+                elif not lg:
                     noter(tr("{0} : longueur absente, mise à 30 cm.", ref))
                 liaisons["|".join(sorted((ia, ib), key=cle_tri))] = {
-                    "longueur": round(lg, 2) or 30, "gaine": "none"}
+                    "longueur": round(lg or 30, 2)}
 
     if not conns:
         raise ErreurImport(tr("Aucun connecteur trouvé."))

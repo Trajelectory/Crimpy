@@ -10,10 +10,10 @@ import {
   genreDe,
   estEpissure,
   repereBroche,
-  cles,
-  liaison,
-  liaisonsActives,
-  nomLiaison,
+  filsDe,
+  placeDe,
+  couverture,
+  enNappe,
   longueurCoupe,
   nomCouleur,
   esc,
@@ -52,7 +52,11 @@ export function nomenclature() {
     if (t.style === "nu") continue;
     const refs = !t.genres || genreDe(c) === t.genre; // les références du catalogue sont celles du genre par défaut
     ajouter(
-      estEpissure(c) && !t.dispo ? tr("Épissure, manchon et gaine thermo") : `${nomType(c)}${c.couleur ? `, ${COULEURS[c.couleur][0]}` : ""}${tailleEmbout(c)}${t.max > 1 ? `, ${pluriel(c.n, "point")}` : ""}`,
+      estEpissure(c) && !t.dispo
+        ? E.S.gaines.some((g) => g.gaine === "thermo" && placeDe(g) === c.id)
+          ? tr("Épissure, manchon")
+          : tr("Épissure, manchon et gaine thermo")
+        : `${nomType(c)}${c.couleur ? `, ${COULEURS[c.couleur][0]}` : ""}${tailleEmbout(c)}${t.max > 1 ? `, ${pluriel(c.n, "point")}` : ""}`,
       refs ? refBoitier(t, c.n) : "",
       1,
     );
@@ -67,15 +71,19 @@ export function nomenclature() {
         if (id === c.id && f.couleur !== "SH") broches.set(i, Math.min(broches.get(i) ?? 99, f.awg));
     for (const awg of broches.values()) ajouter(tr("Contact à sertir {0}", nomType(c)), refs ? contactPour(t, awg) : "", 1);
   }
-  for (const k of cles()) {
-    const g = liaison(k);
-    if (g.gaine !== "none") ajouter(`${GAINES[g.gaine]}, ${nomLiaison(k)}`, "", g.longueur, " cm");
-  }
   for (const g of E.S.gaines) {
-    const l = liaisonsActives(g);
-    if (l.length) ajouter(`${tr("{0} commune {1}", GAINES[g.gaine], g.id)}, ${l.map(nomLiaison).join(", ")}`, "", g.longueur, " cm");
+    const l = filsDe(g);
+    if (g.gaine === "nappe")
+      ajouter(
+        tr("Nappe, {0}, AWG {1}", pluriel(l.length, "fil"), Math.max(...l.map((f) => f.awg))),
+        "",
+        Math.max(...l.map(longueurCoupe)),
+        " cm",
+      );
+    else ajouter(`${GAINES[g.gaine]}, ${couverture(g)}`, "", g.longueur, " cm");
   }
   for (const f of E.S.fils) {
+    if (enNappe(f)) continue; // déjà comptée d'un seul tenant
     const k = f.couleur === "SH" ? tr("Tresse de blindage") : `AWG ${f.awg} ${nomCouleur(f)}`;
     fil.set(k, (fil.get(k) || 0) + longueurCoupe(f));
   }

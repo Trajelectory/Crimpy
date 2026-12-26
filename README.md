@@ -23,8 +23,10 @@ Visual editor for custom cables and wiring harnesses: illustrated connectors, dr
 - **Your own types**: create one, or edit any of those supplied.
 - **Male and female** versions, with mirrored numbering.
 - **Drag-to-wire**, or automatic wiring by pin name (TX and RX are crossed) or one-to-one.
-- **Per-wire settings**: colour, stripe, gauge, twisted pair and current, with the voltage drop calculated. Length and sleeving are set per bundle.
-- **Shared sleeving** over several branches, or sleeving per branch: heat-shrink, braided or ribbon.
+- **Per-wire settings**: colour, stripe, gauge, twisted pair and current, with the voltage drop calculated. Length is set per bundle.
+- **Sleeves placed where you want them**, heat-shrink or braided: pick the wires, the length and the position (against a connector, in the middle, over a splice). A wire can go through several sleeves.
+- **Ribbon cable** between two IDC connectors: grey, wire 1 red, counted as one piece.
+- **Change the type** of a connector already wired, without losing the wires.
 - **Multi-branch harnesses, splices and shield braids**, connected at one end or both.
 - **Live checks**: shorts (including through a splice), mismatched voltages, TX on TX, swapped SDA/SCL, wire gauge that doesn't fit the contact, too much current, swapped or untwisted differential pairs, and more.
 - **Build sheet**: drawing, cut list, bill of materials and numbered connector faces.
@@ -83,7 +85,7 @@ Git ignores all of these. To update Crimpy, keep these and replace everything el
 
 ## WireViz
 
-Import reads `connectors`, `cables` and `connections`. Images, additional components and arrows between mated connectors are skipped, and Crimpy tells you so. Export drops sleeving (shared or not), twisted pairs, currents and positions.
+Import reads `connectors`, `cables` and `connections`. Images, additional components and arrows between mated connectors are skipped, and Crimpy tells you so. Export drops sleeves, twisted pairs, currents and positions.
 
 Crimpy is an independent project, not affiliated with [WireViz](https://github.com/wireviz/WireViz).
 
@@ -112,7 +114,8 @@ Environment variables:
 | `static/js/etat.js` | Shared state, constants, undo history |
 | `static/js/illustrations.js` | Connector drawings |
 | `static/js/formes.js` | Standard shapes: outlines and contact positions |
-| `static/js/plan.js` | Geometry and drawing of the plan |
+| `static/js/plan.js` | Drawing of the plan |
+| `static/js/trace.js` | Wire routing and sleeve positions |
 | `static/js/controles.js` | Checks |
 | `static/js/panneaux.js` | Right-hand panel |
 | `static/js/fiche.js` | Build sheet, bill of materials, exports |

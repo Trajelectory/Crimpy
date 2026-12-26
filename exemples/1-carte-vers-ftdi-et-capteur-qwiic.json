@@ -1,10 +1,10 @@
 {
- "format": 1,
+ "format": 2,
  "rev": 1,
  "nom": "Carte vers FTDI et capteur Qwiic",
+ "notes": "",
  "marge": 5,
  "awg": 28,
- "notes": "",
  "connecteurs": [
   {
    "id": "J1",
@@ -13,6 +13,10 @@
    "x": 0,
    "y": 40,
    "flip": false,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "+5V",
     "GND",
@@ -31,6 +35,10 @@
    "x": 560,
    "y": -60,
    "flip": true,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "GND",
     "CTS",
@@ -47,6 +55,10 @@
    "x": 560,
    "y": 210,
    "flip": true,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "GND",
     "+3V3",
@@ -66,7 +78,8 @@
    "filet": "",
    "awg": 28,
    "courant": 0.3,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f2",
@@ -78,7 +91,8 @@
    "filet": "",
    "awg": 28,
    "courant": 0.3,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f3",
@@ -90,7 +104,8 @@
    "filet": "",
    "awg": 28,
    "courant": 0,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f4",
@@ -102,7 +117,8 @@
    "filet": "",
    "awg": 28,
    "courant": 0,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f5",
@@ -114,7 +130,8 @@
    "filet": "",
    "awg": 28,
    "courant": 0.1,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f6",
@@ -126,7 +143,8 @@
    "filet": "",
    "awg": 28,
    "courant": 0.1,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f7",
@@ -138,7 +156,8 @@
    "filet": "",
    "awg": 28,
    "courant": 0,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   },
   {
    "id": "f8",
@@ -150,17 +169,31 @@
    "filet": "",
    "awg": 28,
    "courant": 0,
-   "paire": ""
+   "paire": "",
+   "coupe": ""
   }
  ],
  "liaisons": {
   "J1|J2": {
-   "longueur": 30,
-   "gaine": "tress"
+   "longueur": 30
   },
   "J1|J3": {
-   "longueur": 15,
-   "gaine": "none"
+   "longueur": 15
   }
- }
+ },
+ "gaines": [
+  {
+   "id": "G1",
+   "gaine": "tress",
+   "fils": [
+    "f1",
+    "f2",
+    "f3",
+    "f4"
+   ],
+   "longueur": 30,
+   "place": "",
+   "ecart": 0
+  }
+ ]
 }

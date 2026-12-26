@@ -24,8 +24,10 @@
 - **Tes propres types** : à créer, ou à partir de ceux fournis.
 - **Mâle et femelle**, avec la numérotation en miroir.
 - **Câblage à la souris**, ou automatique par nom de broche (TX et RX croisés) ou 1 pour 1.
-- **Réglages par fil** : couleur, filet, section, paire torsadée et courant, avec la chute de tension calculée. Longueur et gaine se règlent par liaison.
-- **Gaine commune** à plusieurs liaisons, ou gaine par liaison : thermo, tressée ou nappe.
+- **Réglages par fil** : couleur, filet, section, paire torsadée et courant, avec la chute de tension calculée. La longueur se règle par liaison.
+- **Gaines posées où tu veux**, thermo ou tressées : tu choisis les fils, la longueur et la position (contre un connecteur, au milieu, sur une épissure). Un fil peut passer dans plusieurs gaines.
+- **Nappe** entre deux connecteurs IDC : grise, fil 1 rouge, comptée comme une seule pièce.
+- **Changement de type** d'un connecteur déjà câblé, sans perdre les fils.
 - **Faisceaux à plusieurs branches, épissures et tresses de blindage**, reliées à un bout ou aux deux.
 - **Contrôles en direct** : court-circuit (même à travers une épissure), tensions différentes, TX sur TX, SDA/SCL inversés, section incompatible avec le contact, courant trop élevé, paires différentielles inversées ou non torsadées, etc.
 - **Fiche d'atelier** : plan, liste de coupe, matériel et faces de connecteurs numérotées.
@@ -83,7 +85,7 @@ Git ignore tout ça. Pour mettre Crimpy à jour, garde-les et remplace tout le r
 
 ## WireViz
 
-L'import lit `connectors`, `cables` et `connections`. Il laisse de côté les images, les composants additionnels et les flèches entre connecteurs accouplés, et te le signale. L'export perd les gaines (communes ou non), les paires torsadées, les courants et les positions.
+L'import lit `connectors`, `cables` et `connections`. Il laisse de côté les images, les composants additionnels et les flèches entre connecteurs accouplés, et te le signale. L'export perd les gaines, les paires torsadées, les courants et les positions.
 
 Crimpy est un projet indépendant, sans lien avec [WireViz](https://github.com/wireviz/WireViz).
 

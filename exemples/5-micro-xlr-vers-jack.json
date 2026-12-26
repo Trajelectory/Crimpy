@@ -1,5 +1,5 @@
 {
- "format": 1,
+ "format": 2,
  "rev": 1,
  "nom": "Micro symétrique, XLR vers jack",
  "notes": "",
@@ -13,14 +13,15 @@
    "x": 0,
    "y": 0,
    "flip": false,
+   "genre": "F",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "BLIND",
     "CHAUD+",
     "FROID-"
-   ],
-   "genre": "F",
-   "coque": false,
-   "compact": false
+   ]
   },
   {
    "id": "J2",
@@ -29,14 +30,15 @@
    "x": 560,
    "y": 0,
    "flip": true,
+   "genre": "",
+   "couleur": "",
+   "coque": false,
+   "compact": false,
    "noms": [
     "CHAUD+",
     "FROID-",
     "BLIND"
-   ],
-   "genre": "",
-   "coque": false,
-   "compact": false
+   ]
   }
  ],
  "fils": [
@@ -46,8 +48,8 @@
    "deB": 0,
    "vers": "J2",
    "versB": 2,
-   "filet": "",
    "couleur": "SH",
+   "filet": "",
    "awg": 24,
    "courant": 0,
    "paire": "",
@@ -59,8 +61,8 @@
    "deB": 1,
    "vers": "J2",
    "versB": 0,
-   "filet": "",
    "couleur": "RD",
+   "filet": "",
    "awg": 24,
    "courant": 0,
    "paire": "A",
@@ -72,8 +74,8 @@
    "deB": 2,
    "vers": "J2",
    "versB": 1,
-   "filet": "",
    "couleur": "WH",
+   "filet": "",
    "awg": 24,
    "courant": 0,
    "paire": "A",
@@ -82,8 +84,8 @@
  ],
  "liaisons": {
   "J1|J2": {
-   "longueur": 300,
-   "gaine": "none"
+   "longueur": 300
   }
- }
+ },
+ "gaines": []
 }
